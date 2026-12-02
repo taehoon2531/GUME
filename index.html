@@ -5902,6 +5902,12 @@ canvas.custom-chart {
             </p>
           </div>
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <button class="btn btn-outline btn-sm" onclick="syncCloudSupplies(true)" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-weight: 700;" title="Cloudflare D1 클라우드 DB에서 최신 추가 데이터 불러오기">
+              ☁️ 클라우드 새로고침
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="configureCloudAdminPin()" title="클라우드 DB 저장/삭제용 관리자 비밀번호(ADMIN_PIN) 입력 및 변경">
+              🔑 관리자 PIN
+            </button>
             <button class="btn btn-outline btn-sm" onclick="exportDataJsFile()" title="현재 대시보드 데이터를 data.js 파일로 저장하여 바탕화면 폴더에 영구 반영">
               💾 최신 data.js 파일 다운로드
             </button>
@@ -7973,7 +7979,7 @@ async function initApp() {
   // 6. [핵심] 오버레이 즉시 완전히 해제
   fadeOutLoadingOverlay();
 
-  // Async background sync from IndexedDB if modified
+  // Async background sync from IndexedDB if modified (local fallback) & Cloudflare D1 (cloud sync)
   loadMasterDataFromDB().then(saved => {
     if (saved && Array.isArray(saved) && saved.length > 0) {
       allData = saved;
@@ -7983,7 +7989,11 @@ async function initApp() {
       try { renderVendorSidebar(); } catch (e) {}
       try { updateFooterInfo(); } catch (e) {}
     }
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => {
+    if (typeof syncCloudSupplies === 'function' && location.protocol.startsWith('http')) {
+      syncCloudSupplies(false);
+    }
+  });
 
   // 7. 백그라운드 지연 로딩 (메인 스레드 멈춤 없이 보이지 않는 탭들 비동기 준비)
   setTimeout(() => {
@@ -12193,6 +12203,157 @@ function clearPastedSpreadsheet() {
   }
 }
 
+// ==========================================
+// ☁️ Cloudflare D1 (SQLite) Cloud Sync Engine
+// ==========================================
+window._cloudDeltaCount = 0;
+window._cloudDeltaRows = [];
+
+function getRowDedupKey(r) {
+  if (!r) return '';
+  return [
+    String(r[0] || '').trim(),
+    String(r[1] || '').trim(),
+    String(r[2] || '').trim(),
+    String(r[3] || '').trim(),
+    Number(r[4]) || 0,
+    Number(r[5]) || 0,
+    Number(r[6]) || 0,
+    String(r[7] || '').trim()
+  ].join('|');
+}
+
+function getSavedAdminPin() {
+  try { return localStorage.getItem('SNW_CLOUD_ADMIN_PIN') || ''; } catch (e) { return ''; }
+}
+
+function setSavedAdminPin(pin) {
+  try {
+    if (pin) localStorage.setItem('SNW_CLOUD_ADMIN_PIN', pin);
+    else localStorage.removeItem('SNW_CLOUD_ADMIN_PIN');
+  } catch (e) {}
+}
+
+function configureCloudAdminPin() {
+  const cur = getSavedAdminPin();
+  const next = prompt(
+    'Cloudflare D1 클라우드 DB에 데이터를 저장/삭제할 때 사용할 관리자 비밀번호(ADMIN_PIN)를 입력하세요.\n(Cloudflare Worker 설정의 ADMIN_PIN 값과 동일해야 하며, 기기에 1회 저장됩니다.)',
+    cur
+  );
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed) {
+    setSavedAdminPin('');
+    showToast('저장된 관리자 PIN이 삭제되었습니다.', 'info');
+    return;
+  }
+  setSavedAdminPin(trimmed);
+  showToast('🔑 관리자 PIN이 이 기기에 저장되었습니다.', 'success');
+}
+
+function updateLiveCountBadges() {
+  const total = allData ? allData.length : 0;
+  const headerTotal = document.getElementById('headerTotalCount');
+  if (headerTotal) headerTotal.textContent = `${formatNumber(total)}건 로드됨`;
+  const catBtn = document.getElementById('btnCatConsumable');
+  if (catBtn) catBtn.textContent = `📋 소모품 (${formatNumber(total)}건)`;
+}
+
+async function syncCloudSupplies(showFeedback = false) {
+  if (!location.protocol.startsWith('http')) {
+    if (showFeedback) showToast('로컬 파일 모드에서는 클라우드 동기화가 지원되지 않습니다. 웹 주소(workers.dev)에서 이용해 주세요.', 'warning');
+    return false;
+  }
+  try {
+    const res = await fetch('/api/supplies', { cache: 'no-store' });
+    if (!res.ok) {
+      if (showFeedback) showToast('클라우드 DB 연결 확인 중 오류가 발생했습니다.', 'warning');
+      return false;
+    }
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.rows)) return false;
+
+    window._cloudDeltaRows = data.rows;
+    const baseData = (window.INITIAL_SUPPLIES_DATA && Array.isArray(window.INITIAL_SUPPLIES_DATA)) ? window.INITIAL_SUPPLIES_DATA : [];
+    const seen = new Set();
+    for (let i = 0; i < baseData.length; i++) {
+      seen.add(getRowDedupKey(baseData[i]));
+    }
+
+    const newFromCloud = [];
+    for (let i = 0; i < data.rows.length; i++) {
+      const r = data.rows[i].slice(0, 8);
+      const k = getRowDedupKey(r);
+      if (!seen.has(k)) {
+        seen.add(k);
+        newFromCloud.push(r);
+      }
+    }
+
+    window._cloudDeltaCount = newFromCloud.length;
+    if (newFromCloud.length > 0 || window._isUsingLocalDB) {
+      allData = newFromCloud.concat(baseData);
+      window._isUsingLocalDB = false;
+      try { assignPriceTrends(allData); } catch (e) {}
+      try { loadStoredVendors(); } catch (e) {}
+      try { initDateFilters(); } catch (e) {}
+      try { populateSuppliesDatalists(true); } catch (e) {}
+      try { applyFilters(); } catch (e) {}
+      try { renderVendorSidebar(); } catch (e) {}
+      try { renderPivotView(); } catch (e) {}
+      try { renderClosingView(); } catch (e) {}
+      try { renderVendorMgmtTable(); } catch (e) {}
+    }
+
+    updateSyncInfo();
+    updateFooterInfo();
+    updateLiveCountBadges();
+    if (typeof syncCategorySwitcher === 'function' && window.currentCategory === 'consumables') {
+      try { syncCategorySwitcher('consumables'); } catch (e) {}
+    }
+
+    if (showFeedback) {
+      showToast(`☁️ 클라우드 SQLite 동기화 완료! (클라우드 추가분 ${formatNumber(newFromCloud.length)}건)`, 'success');
+    }
+    return true;
+  } catch (err) {
+    console.warn('Cloud sync skipped:', err);
+    if (showFeedback) showToast('클라우드 서버에 연결하지 못했습니다.', 'warning');
+    return false;
+  }
+}
+
+async function pushRowsToCloudDB(rows) {
+  let pin = getSavedAdminPin();
+  if (!pin) {
+    const input = prompt('☁️ 클라우드 SQLite DB에 저장하려면 관리자 비밀번호(ADMIN_PIN)를 입력하세요.\n(최초 1회 입력 후 이 기기에 기억됩니다.)');
+    if (input === null || !input.trim()) {
+      return { ok: false, cancelled: true };
+    }
+    pin = input.trim();
+    setSavedAdminPin(pin);
+  }
+
+  const res = await fetch('/api/supplies', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Pin': pin
+    },
+    body: JSON.stringify({ rows })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    setSavedAdminPin('');
+    return { ok: false, error: 'INVALID_PIN', message: data.message || '관리자 비밀번호가 올바르지 않습니다.' };
+  }
+  if (!res.ok || !data.ok) {
+    return { ok: false, error: data.error || 'SERVER_ERROR', message: data.message || '클라우드 저장 실패' };
+  }
+  return { ok: true, inserted: data.inserted || 0, duplicatesSkipped: data.duplicatesSkipped || 0 };
+}
+
 async function applyPastedData(mode) {
   if (!pastedSpreadsheetRows || pastedSpreadsheetRows.length === 0) {
     showToast('적용할 데이터가 없습니다.', 'warning');
@@ -12204,11 +12365,55 @@ async function applyPastedData(mode) {
     alert('유효한 데이터(일자 및 거래처 또는 품명 입력)가 없습니다.');
     return;
   }
+
+  const isWebMode = location.protocol.startsWith('http');
   
   if (mode === 'append') {
-    const msg = `총 ${formatNumber(validRows.length)}건의 신규 구매 데이터를 기존 데이터(${formatNumber(allData.length)}건)에 누적 추가하시겠습니까?\n\n추가 후 총 ${formatNumber(allData.length + validRows.length)}건이 됩니다.`;
+    const existingKeys = new Set();
+    for (let i = 0; i < allData.length; i++) existingKeys.add(getRowDedupKey(allData[i]));
+    const uniqueRows = [];
+    let localDupCount = 0;
+    for (let i = 0; i < validRows.length; i++) {
+      const k = getRowDedupKey(validRows[i]);
+      if (existingKeys.has(k)) {
+        localDupCount++;
+      } else {
+        existingKeys.add(k);
+        uniqueRows.push(validRows[i]);
+      }
+    }
+
+    if (uniqueRows.length === 0) {
+      showToast(`입력하신 ${formatNumber(validRows.length)}건이 모두 이미 등록된 중복 데이터입니다. (자동 무시됨)`, 'info');
+      pastedSpreadsheetRows = [];
+      renderPastedSpreadsheetTable();
+      return;
+    }
+
+    const msg = isWebMode
+      ? `신규 ${formatNumber(uniqueRows.length)}건을 클라우드 SQLite DB에 저장하시겠습니까?${localDupCount > 0 ? `\n(중복 ${localDupCount}건은 자동 제외됩니다)` : ''}\n\n저장 시 PC와 모바일 앱에 즉시 동기화됩니다.`
+      : `총 ${formatNumber(uniqueRows.length)}건의 신규 구매 데이터를 기존 데이터(${formatNumber(allData.length)}건)에 누적 추가하시겠습니까?${localDupCount > 0 ? `\n(중복 ${localDupCount}건 자동 제외)` : ''}`;
     if (!confirm(msg)) return;
-    allData = validRows.concat(allData);
+
+    if (isWebMode) {
+      const cloudRes = await pushRowsToCloudDB(uniqueRows);
+      if (cloudRes.cancelled) {
+        showToast('저장이 취소되었습니다.', 'info');
+        return;
+      }
+      if (!cloudRes.ok) {
+        alert(`⚠️ 클라우드 저장 실패:\n${cloudRes.message}`);
+        return;
+      }
+      await syncCloudSupplies(false);
+      pastedSpreadsheetRows = [];
+      renderPastedSpreadsheetTable();
+      const totalSkipped = localDupCount + (cloudRes.duplicatesSkipped || 0);
+      showToast(`☁️ 클라우드 SQLite DB에 ${formatNumber(cloudRes.inserted)}건 저장 완료!${totalSkipped > 0 ? ` (중복 ${totalSkipped}건 제외)` : ''}`, 'success');
+      return;
+    }
+
+    allData = uniqueRows.concat(allData);
   } else if (mode === 'replace') {
     const msg = `⚠️ 주의: 기존 데이터(${formatNumber(allData.length)}건)를 모두 지우고,\n현재 붙여넣은 ${formatNumber(validRows.length)}건으로 전체 교체하시겠습니까?`;
     if (!confirm(msg)) return;
@@ -12228,6 +12433,7 @@ async function applyPastedData(mode) {
   renderVendorMgmtTable();
   updateSyncInfo();
   updateFooterInfo();
+  updateLiveCountBadges();
   
   pastedSpreadsheetRows = [];
   renderPastedSpreadsheetTable();
@@ -12319,13 +12525,18 @@ function updateSyncInfo() {
 
   const badgeEl = document.getElementById('syncDataSourceBadge');
   if (badgeEl) {
-    if (window._isUsingLocalDB) {
+    if (window._cloudDeltaCount > 0) {
+      badgeEl.textContent = `☁️ 클라우드 SQLite 실시간 동기화 (+${formatNumber(window._cloudDeltaCount)}건)`;
+      badgeEl.style.background = '#dcfce7';
+      badgeEl.style.color = '#15803d';
+      badgeEl.style.borderColor = '#86efac';
+    } else if (window._isUsingLocalDB) {
       badgeEl.textContent = '🟢 브라우저 로컬 저장소 최신 데이터';
       badgeEl.style.background = '#dcfce7';
       badgeEl.style.color = '#15803d';
       badgeEl.style.borderColor = '#86efac';
     } else {
-      badgeEl.textContent = '🔵 data.js 기본 파일 로드됨';
+      badgeEl.textContent = '🔵 data.js + 클라우드 SQLite 연동됨';
       badgeEl.style.background = '#e0f2fe';
       badgeEl.style.color = '#0284c7';
       badgeEl.style.borderColor = '#bae6fd';

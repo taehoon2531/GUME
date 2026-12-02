@@ -1,7 +1,7 @@
 // ===================================================================
 // (주)에스앤더블류 구매 관리 대시보드 — Service Worker (PWA)
 // ===================================================================
-const CACHE_NAME = 'snw-pwa-v5.4';
+const CACHE_NAME = 'snw-pwa-v5.5';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -53,6 +53,12 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || !req.url.startsWith('http')) {
     return;
   }
+
+  try {
+    if (new URL(req.url).pathname.startsWith('/api/')) {
+      return;
+    }
+  } catch (e) {}
 
   const isHtml = req.mode === 'navigate' || (req.headers.get('accept') && req.headers.get('accept').includes('text/html'));
   const isJs = req.url.includes('.js');

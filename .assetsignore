@@ -1,0 +1,13 @@
+.git
+.github
+raw_data
+scripts
+scratch
+PRD.md
+worker.js
+wrangler.jsonc
+.gitignore
+.assetsignore
+*.ps1
+*.py
+*.bat
