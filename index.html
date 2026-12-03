@@ -11961,6 +11961,150 @@ function submitVendorRegister() {
   saveVendorsToStorage();
   resetRegisterForm();
   renderVendorMgmtTable();
+  if (typeof renderVendorSidebar === 'function') renderVendorSidebar();
+  showToast(`'${name}' 거래처가 신규 등록되었습니다.`, 'success');
+}
+
+function resetRegisterForm() {
+  if (document.getElementById('regFormVendorName')) document.getElementById('regFormVendorName').value = '';
+  if (document.getElementById('regFormContactPerson')) document.getElementById('regFormContactPerson').value = '';
+  if (document.getElementById('regFormContactPhone')) document.getElementById('regFormContactPhone').value = '';
+  if (document.getElementById('regFormEmail')) document.getElementById('regFormEmail').value = '';
+  if (document.getElementById('regFormManager')) document.getElementById('regFormManager').value = '';
+  if (document.getElementById('regFormRemarks')) document.getElementById('regFormRemarks').value = '';
+}
+
+function resetVendorForm() {
+  resetRegisterForm();
+  cancelVendorEdit();
+}
+
+function saveVendorForm() {
+  const regSec = document.getElementById('vendorRegisterSection');
+  if (regSec && regSec.style.display !== 'none') {
+    submitVendorRegister();
+  } else {
+    submitVendorUpdate();
+  }
+}
+
+function deleteVendor(v) {
+  if (confirm(`'${v}' 거래처를 삭제하시겠습니까?\n(기존 거래 내역 데이터는 유지됩니다.)`)) {
+    delete vendorContacts[v];
+    if (userVendorRenames && userVendorRenames[v]) {
+      delete userVendorRenames[v];
+      saveVendorRenamesToStorage();
+    }
+    saveVendorsToStorage();
+    renderVendorMgmtTable();
+    if (typeof renderVendorSidebar === 'function') renderVendorSidebar();
+    if (typeof renderPivotView === 'function') renderPivotView();
+    const sel = document.getElementById('editVendorSelect');
+    if (sel && sel.value === v) {
+      cancelVendorEdit();
+    }
+    showToast(`'${v}' 거래처가 삭제되었습니다.`, 'info');
+  }
+}
+
+// ==========================================
+// 10. TAB 5: Excel Quick Paste & Spreadsheet Grid Sync
+// ==========================================
+function focusPasteInput() {
+  const el = document.getElementById('pasteDirectInput');
+  const zone = document.getElementById('pasteDropZone');
+  if (el) el.focus();
+  if (zone) {
+    zone.style.borderColor = '#2563eb';
+    zone.style.background = '#eff6ff';
+    zone.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.2)';
+    showToast('📋 붙여넣기 대기 중! 엑셀에서 복사(Ctrl+C)한 상태에서 키보드의 Ctrl + V 를 누르세요.', 'info');
+    setTimeout(() => {
+      zone.style.borderColor = '';
+      zone.style.background = '';
+      zone.style.boxShadow = '';
+    }, 2500);
+  }
+}
+
+function handleDirectPaste(e) {
+  e.preventDefault();
+  const clipboardData = e.clipboardData || window.clipboardData;
+  const pastedText = clipboardData.getData('text');
+  if (!pastedText || !pastedText.trim()) return;
+  loadPastedTextIntoGrid(pastedText);
+}
+
+function pasteFromClipboard() {
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText()
+      .then(text => {
+        if (!text || !text.trim()) {
+          showToast('클립보드가 비어있습니다. 엑셀에서 데이터를 먼저 복사(Ctrl+C)해주세요.', 'warning');
+          return;
+        }
+        loadPastedTextIntoGrid(text);
+      })
+      .catch(err => {
+        const text = prompt('엑셀에서 복사(Ctrl+C)한 텍스트를 여기에 붙여넣기(Ctrl+V) 하세요:');
+        if (text) loadPastedTextIntoGrid(text);
+      });
+  } else {
+    const text = prompt('엑셀에서 복사(Ctrl+C)한 텍스트를 여기에 붙여넣기(Ctrl+V) 하세요:');
+    if (text) loadPastedTextIntoGrid(text);
+  }
+}
+
+function initPasteListener() {
+  window.addEventListener('paste', (e) => {
+    const syncTab = document.getElementById('tab-sync');
+    if (!syncTab || !syncTab.classList.contains('active')) return;
+    
+    // If user is currently typing in an input/textarea inside the table or modal, let it paste normally
+    const activeEl = document.activeElement;
+    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.id !== 'pasteDirectInput') {
+      return;
+    }
+    
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (text && (text.includes('\t') || text.includes(','))) {
+      e.preventDefault();
+      loadPastedTextIntoGrid(text);
+    }
+  });
+}
+
+function parsePastedText(text) {
+  if (!text || !text.trim()) return [];
+  const lines = text.trim().split(/\r?\n/);
+  const rows = [];
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    
+    let cols = [];
+    if (line.includes('\t')) {
+      cols = line.split('\t').map(c => c.trim().replace(/^"(.*)"$/, '$1'));
+    } else if (line.includes(',')) {
+      const regex = /(?:"([^"]*(?:""[^"]*)*)"|([^,]*))(?:,|$)/g;
+      let match;
+      while ((match = regex.exec(line)) !== null) {
+        if (match.index === regex.lastIndex) regex.lastIndex++;
+        if (match[1] !== undefined) {
+          cols.push(match[1].replace(/""/g, '"').trim());
+        } else if (match[2] !== undefined) {
+          cols.push(match[2].trim());
+        }
+      }
+    } else {
+      cols = line.split(/\s{2,}/).map(c => c.trim());
+    }
+    
+    if (cols.length === 0) continue;
+    
+    // Check if line 0 is a header row
+    const lineStr = line.toLowerCase();
     if (i === 0 && (lineStr.includes('일자') || lineStr.includes('거래처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
       continue;
     }
