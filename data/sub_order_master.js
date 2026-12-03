@@ -1892,8 +1892,8 @@ window.printSubOrder = function() {
 };
 
 // Excel Download (Exact Match to Company Excel Format)
-// Export Sub Order to Real XLSX (ExcelJS) with Fallback
-window.downloadSubOrderExcel = async function() {
+// Export Sub Order to Real XLSX (SheetJS xlsx-js-style) with Fallback
+window.downloadSubOrderExcel = function() {
   const v = window.currentSubOrderVendor;
   const sheets = window.vendorSheetsMap[v] || [];
   const s = sheets[window.currentActiveSheetIdx] || {};
@@ -1918,217 +1918,194 @@ window.downloadSubOrderExcel = async function() {
   let totalQty = 0;
   const targetRows = Math.max(17, items.length);
   const sheetClean = (s.sheetName || '발주서').replace(/[^\w\d가-힣.-]/g, '_');
+  const safeFileComp = String(rComp || '거래처').replace(/[\\/:*?"<>|]/g, '_');
 
-  if (typeof window.ExcelJS !== 'undefined') {
+  if (typeof window.XLSX !== 'undefined' && window.XLSX.utils && window.XLSX.writeFile) {
     try {
-      const wb = new window.ExcelJS.Workbook();
-      const ws = wb.addWorksheet((s.sheetName || '발주서').replace(/[\\/?*[\]:]/g, '_').slice(0, 31));
-      ws.views = [{ showGridLines: true }];
-      ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
+      const thin = { style: 'thin', color: { rgb: '000000' } };
+      const allBorders = { top: thin, bottom: thin, left: thin, right: thin };
+      const mkFont = (sz = 10, bold = false) => ({ name: '맑은 고딕', sz, bold, color: { rgb: '000000' } });
+      const mkFill = (rgb) => ({ patternType: 'solid', fgColor: { rgb } });
 
-      ws.columns = [
-        { width: 6 },   // A: 순
-        { width: 26 },  // B: 품명
-        { width: 13 },  // C: 재질
-        { width: 22 },  // D: 규격
-        { width: 8 },   // E: 단위
-        { width: 13 },  // F: 수량
-        { width: 22 }   // G: 비고
-      ];
+      const aoa = [];
+      const rowHeights = [];
+      const merges = [];
 
-      const thinBorder = {
-        top: { style: 'thin', color: { argb: 'FF000000' } },
-        left: { style: 'thin', color: { argb: 'FF000000' } },
-        bottom: { style: 'thin', color: { argb: 'FF000000' } },
-        right: { style: 'thin', color: { argb: 'FF000000' } }
-      };
-      const baseFont = (opts = {}) => Object.assign({ name: '맑은 고딕', size: 10, color: { argb: 'FF000000' } }, opts);
-      const fillHex = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+      // Row 0: Title
+      aoa.push(['<  발  주  서  >', '', '', '', '', '', '']);
+      rowHeights.push({ hpt: 36 });
+      merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } });
 
-      // Row 1: Title
-      ws.mergeCells('A1:G1');
-      const r1 = ws.getRow(1);
-      r1.height = 38;
-      ws.getCell('A1').value = '<  발  주  서  >';
-      ws.getCell('A1').font = baseFont({ size: 22, bold: true });
-      ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+      // Row 1: PO No & Date
+      aoa.push([`발주번호 : ${poNo}`, '', '', `일    자 : ${poDate}`, '', '', '']);
+      rowHeights.push({ hpt: 20 });
+      merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: 2 } });
+      merges.push({ s: { r: 1, c: 3 }, e: { r: 1, c: 6 } });
 
-      // Row 2: PO No & Date
-      ws.mergeCells('A2:C2');
-      ws.mergeCells('D2:G2');
-      ws.getRow(2).height = 20;
-      ws.getCell('A2').value = `발주번호 : ${poNo}`;
-      ws.getCell('A2').font = baseFont({ bold: true });
-      ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' };
-      ws.getCell('D2').value = `일    자 : ${poDate}`;
-      ws.getCell('D2').font = baseFont({ bold: true });
-      ws.getCell('D2').alignment = { horizontal: 'right', vertical: 'middle' };
+      // Row 2: Spacer
+      aoa.push(['', '', '', '', '', '', '']);
+      rowHeights.push({ hpt: 6 });
 
-      // Row 3: Spacer
-      ws.getRow(3).height = 6;
-
-      // Rows 4~8: 수신 / 발신
-      ws.mergeCells('A4:A8');
-      ws.mergeCells('E4:E8');
-      ws.getCell('A4').value = '수\n\n신';
-      ws.getCell('E4').value = '발\n\n신';
-      ['A4', 'E4'].forEach(ref => {
-        const c = ws.getCell(ref);
-        c.font = baseFont({ bold: true });
-        c.fill = fillHex('FFEEEEEE');
-        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-      });
-
+      // Rows 3~7: 수신 / 발신
       const partyRows = [
-        ['상 호', rComp, '상 호', sComp, true],
-        ['전 화', rPhone, '전 화', sPhone, false],
-        ['FAX', rFax, 'FAX', sFax, false],
-        ['담당자', rPerson, '담당자', sMgr, false],
-        ['H.P.', rMobile, 'H.P.', sMobile, false]
+        ['수\n\n신', '상 호', rComp, '', '발\n\n신', '상 호', sComp],
+        ['', '전 화', rPhone, '', '', '전 화', sPhone],
+        ['', 'FAX', rFax, '', '', 'FAX', sFax],
+        ['', '담당자', rPerson, '', '', '담당자', sMgr],
+        ['', 'H.P.', rMobile, '', '', 'H.P.', sMobile]
       ];
       partyRows.forEach((pr, idx) => {
-        const rowNum = 4 + idx;
-        ws.getRow(rowNum).height = 20;
-        ws.mergeCells(`C${rowNum}:D${rowNum}`);
-
-        const bCell = ws.getCell(`B${rowNum}`);
-        bCell.value = pr[0];
-        bCell.font = baseFont({ bold: true });
-        bCell.fill = fillHex('FFF5F5F5');
-        bCell.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        const cCell = ws.getCell(`C${rowNum}`);
-        cCell.value = pr[1];
-        cCell.font = baseFont({ bold: pr[4] });
-        cCell.alignment = { horizontal: 'left', vertical: 'middle' };
-
-        const fCell = ws.getCell(`F${rowNum}`);
-        fCell.value = pr[2];
-        fCell.font = baseFont({ bold: true });
-        fCell.fill = fillHex('FFF5F5F5');
-        fCell.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        const gCell = ws.getCell(`G${rowNum}`);
-        gCell.value = pr[3];
-        gCell.font = baseFont({ bold: pr[4] || idx === 3 });
-        gCell.alignment = { horizontal: 'left', vertical: 'middle' };
-
-        for (let col = 1; col <= 7; col++) {
-          ws.getRow(rowNum).getCell(col).border = thinBorder;
-        }
+        aoa.push(pr);
+        rowHeights.push({ hpt: 20 });
+        merges.push({ s: { r: 3 + idx, c: 2 }, e: { r: 3 + idx, c: 3 } });
       });
+      merges.push({ s: { r: 3, c: 0 }, e: { r: 7, c: 0 } });
+      merges.push({ s: { r: 3, c: 4 }, e: { r: 7, c: 4 } });
 
-      // Row 9: Spacer
-      ws.getRow(9).height = 6;
+      // Row 8: Spacer
+      aoa.push(['', '', '', '', '', '', '']);
+      rowHeights.push({ hpt: 6 });
 
-      // Row 10: Table Header
-      const headers = ['순', '품 명', '재 질', '규 격', '단위', '수 량', '비 고'];
-      const r10 = ws.getRow(10);
-      r10.height = 22;
-      headers.forEach((h, i) => {
-        const cell = r10.getCell(i + 1);
-        cell.value = h;
-        cell.font = baseFont({ bold: true });
-        cell.fill = fillHex('FFDDDDDD');
-        cell.alignment = { horizontal: 'center', vertical: 'middle' };
-        cell.border = thinBorder;
-      });
+      // Row 9: Table Header
+      aoa.push(['순', '품 명', '재 질', '규 격', '단위', '수 량', '비 고']);
+      rowHeights.push({ hpt: 22 });
 
-      // Rows 11+: Line Items
+      // Rows 10+: Items
       for (let i = 0; i < targetRows; i++) {
         const it = items[i] || {};
         const q = parseFloat(it.qty) || 0;
         if (q > 0) totalQty += q;
-        const rowNum = 11 + i;
-        const row = ws.getRow(rowNum);
-        row.height = 20;
-
-        row.getCell(1).value = (i < items.length && (it.name || it.qty)) ? (i + 1) : (i + 1);
-        row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-        row.getCell(1).font = baseFont();
-
-        row.getCell(2).value = it.name || '';
-        row.getCell(2).alignment = { horizontal: 'left', vertical: 'middle' };
-        row.getCell(2).font = baseFont({ bold: true });
-
-        row.getCell(3).value = it.material || '';
-        row.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
-        row.getCell(3).font = baseFont();
-
-        row.getCell(4).value = it.spec || '';
-        row.getCell(4).alignment = { horizontal: 'left', vertical: 'middle' };
-        row.getCell(4).font = baseFont();
-
-        row.getCell(5).value = it.unit || (it.name ? 'EA' : '');
-        row.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
-        row.getCell(5).font = baseFont();
-
-        row.getCell(6).value = q > 0 ? q : null;
-        row.getCell(6).numFmt = '#,##0';
-        row.getCell(6).alignment = { horizontal: 'right', vertical: 'middle' };
-        row.getCell(6).font = baseFont();
-
-        row.getCell(7).value = it.remark || '';
-        row.getCell(7).alignment = { horizontal: 'left', vertical: 'middle' };
-        row.getCell(7).font = baseFont();
-
-        for (let col = 1; col <= 7; col++) {
-          row.getCell(col).border = thinBorder;
-        }
+        aoa.push([
+          i + 1,
+          it.name || '',
+          it.material || '',
+          it.spec || '',
+          it.unit || (it.name ? 'EA' : ''),
+          q > 0 ? q : '',
+          it.remark || ''
+        ]);
+        rowHeights.push({ hpt: 20 });
       }
 
       // Summary Row
-      const sumRowNum = 11 + targetRows;
-      ws.mergeCells(`A${sumRowNum}:E${sumRowNum}`);
-      const sumRow = ws.getRow(sumRowNum);
-      sumRow.height = 22;
-      ws.getCell(`A${sumRowNum}`).value = '합    계';
-      ws.getCell(`A${sumRowNum}`).alignment = { horizontal: 'center', vertical: 'middle' };
-      ws.getCell(`F${sumRowNum}`).value = totalQty > 0 ? totalQty : null;
-      ws.getCell(`F${sumRowNum}`).numFmt = '#,##0';
-      ws.getCell(`F${sumRowNum}`).alignment = { horizontal: 'right', vertical: 'middle' };
-      ws.getCell(`G${sumRowNum}`).value = '';
-      for (let col = 1; col <= 7; col++) {
-        const c = sumRow.getCell(col);
-        c.font = baseFont({ bold: true });
-        c.fill = fillHex('FFEEEEEE');
-        c.border = thinBorder;
-      }
+      const sumRowIdx = 10 + targetRows;
+      aoa.push(['합    계', '', '', '', '', totalQty > 0 ? totalQty : '', '']);
+      rowHeights.push({ hpt: 22 });
+      merges.push({ s: { r: sumRowIdx, c: 0 }, e: { r: sumRowIdx, c: 4 } });
 
-      // Spacer Row
-      ws.getRow(sumRowNum + 1).height = 6;
+      // Spacer
+      aoa.push(['', '', '', '', '', '', '']);
+      rowHeights.push({ hpt: 6 });
 
       // Note Row
-      const noteRowNum = sumRowNum + 2;
-      ws.mergeCells(`B${noteRowNum}:G${noteRowNum}`);
-      const noteRow = ws.getRow(noteRowNum);
-      noteRow.height = 64;
-      ws.getCell(`A${noteRowNum}`).value = '참\n고\n사\n항';
-      ws.getCell(`A${noteRowNum}`).font = baseFont({ bold: true });
-      ws.getCell(`A${noteRowNum}`).fill = fillHex('FFEEEEEE');
-      ws.getCell(`A${noteRowNum}`).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      const noteRowIdx = sumRowIdx + 2;
+      aoa.push(['참\n고\n사\n항', note, '', '', '', '', '']);
+      rowHeights.push({ hpt: 60 });
+      merges.push({ s: { r: noteRowIdx, c: 1 }, e: { r: noteRowIdx, c: 6 } });
 
-      ws.getCell(`B${noteRowNum}`).value = note;
-      ws.getCell(`B${noteRowNum}`).font = baseFont({ bold: true });
-      ws.getCell(`B${noteRowNum}`).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
-      for (let col = 1; col <= 7; col++) {
-        noteRow.getCell(col).border = thinBorder;
+      const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = merges;
+      ws['!rows'] = rowHeights;
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 26 },
+        { wch: 13 },
+        { wch: 22 },
+        { wch: 8 },
+        { wch: 13 },
+        { wch: 22 }
+      ];
+
+      const setStyle = (r, c, styleObj, numFmt) => {
+        const addr = window.XLSX.utils.encode_cell({ r, c });
+        if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+        ws[addr].s = styleObj;
+        if (numFmt && typeof ws[addr].v === 'number') {
+          ws[addr].t = 'n';
+          ws[addr].z = numFmt;
+        }
+      };
+
+      // Style Row 0 & 1
+      setStyle(0, 0, { font: mkFont(22, true), alignment: { horizontal: 'center', vertical: 'center' } });
+      setStyle(1, 0, { font: mkFont(10, true), alignment: { horizontal: 'left', vertical: 'center' } });
+      setStyle(1, 3, { font: mkFont(10, true), alignment: { horizontal: 'right', vertical: 'center' } });
+
+      // Style Rows 3~7 (Party Info)
+      for (let r = 3; r <= 7; r++) {
+        for (let c = 0; c <= 6; c++) {
+          let style = { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'left', vertical: 'center' } };
+          if (c === 0 || c === 4) {
+            style.fill = mkFill('EEEEEE');
+            style.font = mkFont(10, true);
+            style.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
+          } else if (c === 1 || c === 5) {
+            style.fill = mkFill('F5F5F5');
+            style.font = mkFont(10, true);
+            style.alignment = { horizontal: 'center', vertical: 'center' };
+          } else if (r === 3 || (r === 6 && c === 6)) {
+            style.font = mkFont(10, true);
+          }
+          setStyle(r, c, style);
+        }
       }
 
-      const buf = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `발주서_${rComp}_${sheetClean}_${poNo}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      if (typeof showToast === 'function') showToast(`'${a.download}' 엑셀(.xlsx) 파일이 다운로드되었습니다.`, 'success');
+      // Style Row 9 (Headers)
+      for (let c = 0; c <= 6; c++) {
+        setStyle(9, c, {
+          font: mkFont(10, true),
+          fill: mkFill('DDDDDD'),
+          border: allBorders,
+          alignment: { horizontal: 'center', vertical: 'center' }
+        });
+      }
+
+      // Style Item Rows
+      for (let i = 0; i < targetRows; i++) {
+        const r = 10 + i;
+        setStyle(r, 0, { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'center', vertical: 'center' } });
+        setStyle(r, 1, { font: mkFont(10, true), border: allBorders, alignment: { horizontal: 'left', vertical: 'center' } });
+        setStyle(r, 2, { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'center', vertical: 'center' } });
+        setStyle(r, 3, { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'left', vertical: 'center' } });
+        setStyle(r, 4, { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'center', vertical: 'center' } });
+        setStyle(r, 5, { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'right', vertical: 'center' } }, '#,##0');
+        setStyle(r, 6, { font: mkFont(10, false), border: allBorders, alignment: { horizontal: 'left', vertical: 'center' } });
+      }
+
+      // Style Summary Row
+      for (let c = 0; c <= 6; c++) {
+        setStyle(sumRowIdx, c, {
+          font: mkFont(10, true),
+          fill: mkFill('EEEEEE'),
+          border: allBorders,
+          alignment: { horizontal: c === 5 ? 'right' : 'center', vertical: 'center' }
+        }, c === 5 ? '#,##0' : null);
+      }
+
+      // Style Note Row
+      setStyle(noteRowIdx, 0, {
+        font: mkFont(10, true),
+        fill: mkFill('EEEEEE'),
+        border: allBorders,
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+      });
+      for (let c = 1; c <= 6; c++) {
+        setStyle(noteRowIdx, c, {
+          font: mkFont(10, true),
+          border: allBorders,
+          alignment: { horizontal: 'left', vertical: 'center', wrapText: true }
+        });
+      }
+
+      const wb = window.XLSX.utils.book_new();
+      const safeSheetName = (s.sheetName || '발주서').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || '발주서';
+      window.XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+      const outName = `발주서_${safeFileComp}_${sheetClean}_${poNo}.xlsx`;
+      window.XLSX.writeFile(wb, outName);
+      if (typeof showToast === 'function') showToast(`'${outName}' 엑셀(.xlsx) 파일이 다운로드되었습니다.`, 'success');
       return;
     } catch (err) {
-      console.error('ExcelJS export error, falling back to .xls:', err);
+      console.error('XLSX export error, falling back to .xls:', err);
     }
   }
 
