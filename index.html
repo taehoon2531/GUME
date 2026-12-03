@@ -2393,8 +2393,18 @@ canvas.custom-chart {
     font-family: var(--font-base) !important;
   }
 
-  /* 원본 PDF 동일 규격: 페이지당 ~41~45행, 마지막 페이지 빈 줄 + 우측 하단 결재칸 겹침 배치 */
-  .report-paper.is-single-page,
+  /* 원본 PDF 동일 규격: 페이지당 ~44/48행으로 용지 최하단까지 채우고, 마지막 페이지 결재칸을 가장 오른쪽 밑에 고정 */
+  .report-paper.is-single-page {
+    position: relative !important;
+    height: 276mm !important;
+    min-height: 276mm !important;
+    max-height: 276mm !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
   .report-paper:not(.is-single-page) {
     position: relative !important;
     height: auto !important;
@@ -2415,7 +2425,23 @@ canvas.custom-chart {
     display: none !important;
   }
 
-  .report-paper .report-footer-wrap {
+  .report-paper.is-single-page .report-footer-wrap {
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 10 !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+    gap: 12px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .report-paper:not(.is-single-page) .report-footer-wrap {
     position: relative !important;
     z-index: 10 !important;
     width: 100% !important;
@@ -11298,11 +11324,11 @@ function adjustReportPrintHeight(itemCount) {
   const printSpacer = document.getElementById('reportPrintSpacer');
 
   // 원본 PDF 동일 규격:
-  // - 1페이지: 제목/메타/헤더 제외 최대 41행 (합계행 포함 41행까지 1장 수용)
-  // - 2페이지 이후: 페이지당 최대 45행
-  // - 마지막 페이지 남는 공간은 테두리 있는 빈 줄(공란)로 채우고, 우측 하단 결재칸은 마지막 4행 위에 겹쳐 배치
-  const p1Cap = 41;
-  const pNextCap = 45;
+  // - 1페이지: 제목/메타/헤더 제외 44행 (합계행 포함 44행까지 1장 수용, 약 266mm)
+  // - 2페이지 이후: 페이지당 48행 (약 270mm — 인쇄 용지 최하단까지 빈 줄 채움)
+  // - 마지막 페이지 하단 빈 줄 4행 위에 결재칸을 가장 오른쪽 밑에 겹쳐 배치
+  const p1Cap = 44;
+  const pNextCap = 48;
 
   let pages = 1;
   let lastPageCap = p1Cap;
@@ -11341,9 +11367,9 @@ function adjustReportPrintHeight(itemCount) {
     printSpacer.style.height = '0';
   }
 
-  // 마지막 페이지 하단 4행 이상 빈 줄이 있으면 결재칸을 빈 줄 우측 하단 위에 겹쳐 배치 (원본 PDF 동일)
+  // 마지막 페이지 하단 4행 이상 빈 줄이 있으면 결재칸을 빈 줄 가장 오른쪽 밑에 겹쳐 배치
   if (footerWrap) {
-    footerWrap.style.marginTop = emptyRowCount >= 4 ? '-22mm' : '3mm';
+    footerWrap.style.marginTop = emptyRowCount >= 4 ? '-21.5mm' : '3mm';
   }
 
   paper.style.minHeight = (pages * 297) + 'mm';
