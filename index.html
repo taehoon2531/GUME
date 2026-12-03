@@ -1839,17 +1839,15 @@ canvas.custom-chart {
 
 .report-header-section {
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .report-title {
   font-family: var(--font-base);
-  font-size: 20pt;
+  font-size: 19pt;
   font-weight: 700;
   letter-spacing: 2px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  margin: 4px 0 12px 0;
+  margin: 4px 0 10px 0;
   color: #000000;
   text-align: center;
 }
@@ -1960,7 +1958,7 @@ canvas.custom-chart {
 }
 
 .report-meta-row-border {
-  border-bottom: 1px solid #000000;
+  border-bottom: none;
   padding-bottom: 2px;
 }
 
@@ -2046,7 +2044,7 @@ canvas.custom-chart {
 }
 
 .report-table th {
-  background-color: #C5D9F1;
+  background-color: #D9D9D9;
   color: #000000;
   font-weight: 700;
   text-align: center;
@@ -2054,7 +2052,7 @@ canvas.custom-chart {
 }
 
 [data-theme="dark"] .report-table th {
-  background-color: #2b4263;
+  background-color: #334155;
   color: #f1f5f9;
 }
 
@@ -2062,6 +2060,10 @@ canvas.custom-chart {
   height: 20px;
   line-height: 1.25;
   color: #000000;
+}
+
+.report-table tr.report-empty-row td {
+  height: 20px;
 }
 
 [data-theme="dark"] .report-table td {
@@ -2269,7 +2271,7 @@ canvas.custom-chart {
 /* ─── Print Styles ─── */
 @page {
   size: A4 portrait;
-  margin: 3mm 6mm 3mm 6mm;
+  margin: 10mm 8mm 10mm 8mm;
 }
 
 @media print {
@@ -2391,59 +2393,31 @@ canvas.custom-chart {
     font-family: var(--font-base) !important;
   }
 
-  /* 1장 인쇄 전용: 284mm 고정 높이에서 position: absolute로 결재칸을 무조건 종이 최하단 우측에 강제 고정 */
-  .report-paper.is-single-page {
-    position: relative !important;
-    height: 284mm !important;
-    min-height: 284mm !important;
-    max-height: 284mm !important;
-    box-sizing: border-box !important;
-    page-break-after: avoid !important;
-    break-after: avoid !important;
-  }
-
-  .report-paper.is-single-page .report-content-body {
-    width: 100% !important;
-    margin-bottom: 24mm !important;
-  }
-
-  .report-paper.is-single-page .report-print-spacer {
-    display: none !important;
-  }
-
-  .report-paper.is-single-page .report-footer-wrap {
-    position: absolute !important;
-    bottom: 2mm !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    display: flex !important;
-    justify-content: space-between !important;
-    align-items: flex-end !important;
-    gap: 12px !important;
-    page-break-inside: avoid !important;
-  }
-
-  /* 2장 이상 인쇄: 블록 흐름 분할 후 마지막 페이지에 계산된 높이의 spacer로 최하단 우측 밀착 */
+  /* 원본 PDF 동일 규격: 페이지당 ~41~45행, 마지막 페이지 빈 줄 + 우측 하단 결재칸 겹침 배치 */
+  .report-paper.is-single-page,
   .report-paper:not(.is-single-page) {
+    position: relative !important;
     height: auto !important;
     min-height: auto !important;
+    max-height: none !important;
     display: block !important;
+    box-sizing: border-box !important;
   }
 
+  .report-paper.is-single-page .report-content-body,
   .report-paper:not(.is-single-page) .report-content-body {
     width: 100% !important;
     display: block !important;
+    margin-bottom: 0 !important;
   }
 
-  .report-paper:not(.is-single-page) .report-print-spacer {
-    display: block !important;
-    width: 100% !important;
+  .report-paper .report-print-spacer {
+    display: none !important;
   }
 
-  .report-paper:not(.is-single-page) .report-footer-wrap {
+  .report-paper .report-footer-wrap {
+    position: relative !important;
+    z-index: 10 !important;
     width: 100% !important;
     display: flex !important;
     justify-content: space-between !important;
@@ -2453,33 +2427,31 @@ canvas.custom-chart {
     break-inside: avoid !important;
     page-break-after: avoid !important;
     break-after: avoid !important;
-    margin-top: 0 !important;
     padding-bottom: 0 !important;
   }
 
   .report-title {
     color: #000000 !important;
-    font-size: 13.5pt !important;
+    font-size: 17pt !important;
     font-weight: 700 !important;
-    text-decoration: underline !important;
-    text-underline-offset: 2.5px !important;
+    text-decoration: none !important;
     letter-spacing: 2px !important;
     text-align: center !important;
-    margin: 0 0 1px 0 !important;
-    line-height: 1.1 !important;
+    margin: 0 0 6px 0 !important;
+    line-height: 1.2 !important;
     font-family: var(--font-base) !important;
   }
 
   .report-meta-section {
     font-family: var(--font-base) !important;
-    font-size: 7pt !important;
+    font-size: 8.5pt !important;
     color: #000000 !important;
-    margin-bottom: 2px !important;
+    margin-bottom: 4px !important;
   }
 
   .report-meta-row {
-    min-height: 12px !important;
-    line-height: 12px !important;
+    min-height: 15px !important;
+    line-height: 15px !important;
   }
 
   .report-meta-label, .report-meta-value {
@@ -2487,7 +2459,7 @@ canvas.custom-chart {
   }
 
   .report-meta-row-border {
-    border-bottom: 1px solid #000000 !important;
+    border-bottom: none !important;
     padding-bottom: 1px !important;
   }
 
@@ -2509,11 +2481,11 @@ canvas.custom-chart {
   }
 
   .report-bottom-memo-wrap:not(.is-empty) {
-    margin-top: 4mm !important;
+    margin-top: 2mm !important;
     padding: 2mm 3mm !important;
-    border: 1px solid #999999 !important;
+    border: 1px solid #333333 !important;
     border-radius: 2px !important;
-    background: transparent !important;
+    background: #ffffff !important;
     page-break-inside: avoid !important;
   }
 
@@ -2535,33 +2507,37 @@ canvas.custom-chart {
   .report-table {
     border-collapse: collapse !important;
     font-family: var(--font-base) !important;
-    font-size: 7pt !important;
+    font-size: 8.5pt !important;
     font-feature-settings: "tnum" !important;
     font-variant-numeric: tabular-nums !important;
     width: 100% !important;
   }
 
+  .report-table thead {
+    display: table-header-group !important;
+  }
+
   .report-table th {
-    background-color: #C5D9F1 !important;
+    background-color: #D9D9D9 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color: #000000 !important;
     border: 1px solid #000000 !important;
     font-weight: 700 !important;
-    height: 13.5px !important;
-    padding: 0 2px !important;
-    font-size: 7pt !important;
-    line-height: 1.1 !important;
+    height: 5.5mm !important;
+    padding: 0 3px !important;
+    font-size: 8.5pt !important;
+    line-height: 1.15 !important;
     box-sizing: border-box !important;
   }
 
   .report-table td {
     border: 1px solid #000000 !important;
     color: #000000 !important;
-    height: 13px !important;
-    padding: 0 2px !important;
-    line-height: 1.1 !important;
-    font-size: 7pt !important;
+    height: 5.5mm !important;
+    padding: 0 4px !important;
+    line-height: 1.15 !important;
+    font-size: 8.5pt !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -4763,15 +4739,17 @@ canvas.custom-chart {
                       <th style="width: 10.2%;">수량</th>
                       <th style="width: 9.5%;">단가</th>
                       <th style="width: 13.2%;">공급가액</th>
-                      <th style="width: 17.6%;">비고</th>
+                      <th style="width: 17.6%;"></th>
                     </tr>
                   </thead>
                   <tbody id="reportTableBody">
                     <!-- Dynamic Closing Rows -->
                   </tbody>
-                  <tfoot style="display: table-row-group;">
+                  <tfoot id="reportTableFoot" style="display: table-row-group;">
                     <tr class="report-summary-row">
-                      <td colspan="3"></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
                       <td class="text-center" style="font-weight: 700;">합 계</td>
                       <td class="text-right" id="reportTotalAmount" style="font-weight: 700;">0</td>
                       <td></td>
@@ -11287,7 +11265,7 @@ function renderPrintableReport() {
       const itemAndSpec = `${r[2] || ''}${spec}`;
       tr.innerHTML = `
         <td class="text-center">${r[0] || ''}</td>
-        <td style="text-align: left; padding-left: 6px;">${itemAndSpec}</td>
+        <td class="text-center">${itemAndSpec}</td>
         <td class="text-right">${formatNumber(r[4] || 0)}</td>
         <td class="text-right">${formatNumber(r[5] || 0)}</td>
         <td class="text-right">${formatNumber(r[6] || 0)}</td>
@@ -11311,69 +11289,63 @@ function adjustReportPrintHeight(itemCount) {
   const paper = document.getElementById('printableReport');
   if (!paper) return;
 
-  const count = typeof itemCount === 'number' ? itemCount : (document.getElementById('reportTableBody')?.children.length || 0);
+  const tbody = document.getElementById('reportTableBody');
+  const tfoot = document.getElementById('reportTableFoot');
+  const count = typeof itemCount === 'number'
+    ? itemCount
+    : (tbody && tbody.querySelector('tr td[colspan]') ? 0 : (tbody?.children.length || 0));
   const footerWrap = paper.querySelector('.report-footer-wrap');
   const printSpacer = document.getElementById('reportPrintSpacer');
 
-  // 실측 기반 페이지 수 최소화 및 마지막 페이지 결재칸 최우측 하단 완전 밀착:
-  // 1페이지 (단일 페이지): 최대 64건까지 1장으로 완벽 수용 (정원테크툴 51건 등 1장 압축)
-  //   - position: absolute로 인쇄 용지 최하단 우측(bottom: 2mm, right: 0)에 강제 고정
-  // 2페이지: 65~130건까지 2장으로 완벽 수용 (신은종합상사 120건 -> 정확히 2장으로 최소화!)
-  //   - 1페이지: 약 66건 수용
-  //   - 2페이지: 나머지 54건 + 합계행 + 결재칸
-  // 3페이지: 131~196건까지 3장 수용
-  // 4페이지: 197건 이상 4장 수용
+  // 원본 PDF 동일 규격:
+  // - 1페이지: 제목/메타/헤더 제외 최대 41행 (합계행 포함 41행까지 1장 수용)
+  // - 2페이지 이후: 페이지당 최대 45행
+  // - 마지막 페이지 남는 공간은 테두리 있는 빈 줄(공란)로 채우고, 우측 하단 결재칸은 마지막 4행 위에 겹쳐 배치
+  const p1Cap = 41;
+  const pNextCap = 45;
+
   let pages = 1;
-  let itemsOnLastPage = count;
-  let isSinglePage = false;
+  let lastPageCap = p1Cap;
+  let usedRowsOnLastPage = count + 1; // 내역 행 + 합계 행(1행)
 
-  const p1Cap = 66;    // 1페이지 권장 수용량
-  const pNextCap = 66; // 2페이지 이후 페이지당 권장 수용량
-
-  if (count <= 64) {
+  if (usedRowsOnLastPage <= p1Cap) {
     pages = 1;
-    itemsOnLastPage = count;
-    isSinglePage = true;
+    lastPageCap = p1Cap;
     paper.classList.add('is-single-page');
-    if (footerWrap) footerWrap.style.marginTop = 'auto';
-    if (printSpacer) {
-      printSpacer.style.display = 'none';
-      printSpacer.style.height = '0';
-    }
   } else {
-    isSinglePage = false;
     paper.classList.remove('is-single-page');
-    
-    if (count <= 130) {
-      pages = 2;
-      itemsOnLastPage = count - p1Cap;
-    } else if (count <= 196) {
-      pages = 3;
-      itemsOnLastPage = count - (p1Cap + pNextCap);
-    } else {
-      pages = 1 + Math.ceil((count - p1Cap) / pNextCap);
-      const rem = (count - p1Cap) % pNextCap;
-      itemsOnLastPage = rem === 0 ? pNextCap : rem;
-    }
-
-    // 마지막 페이지 결재칸을 268mm 위치(인쇄 영역 최하단 우측)로 밀어주는 물리적 스페이서 높이 계산
-    // 1행 높이: 약 3.5mm, 헤더/합계/결재칸 높이: 약 18mm
-    const rowHeightMm = 3.5;
-    const fixedOverheadMm = 18.0;
-    const usedOnLastPage = (itemsOnLastPage * rowHeightMm) + fixedOverheadMm;
-    
-    // 291mm 가용 높이 중 268mm를 목표치로 설정하여 ~23mm의 안전 마진 확보 (절대 다음 페이지로 넘치지 않음)
-    const availableSpace = 268.0 - usedOnLastPage;
-    const spacer = Math.max(4, Math.min(235, Math.floor(availableSpace)));
-
-    if (printSpacer) {
-      printSpacer.style.display = 'block';
-      printSpacer.style.height = spacer.toFixed(1) + 'mm';
-    }
-    if (footerWrap) footerWrap.style.marginTop = '0';
+    const remAfterP1 = Math.max(0, count - p1Cap);
+    const totalRemRows = remAfterP1 + 1; // + 합계 행
+    const extraPages = Math.ceil(totalRemRows / pNextCap);
+    pages = 1 + extraPages;
+    const mod = totalRemRows % pNextCap;
+    usedRowsOnLastPage = mod === 0 ? pNextCap : mod;
+    lastPageCap = pNextCap;
   }
 
-  // 화면 미리보기 캔버스 높이 (화면에서 스크롤 시 풀사이즈 A4 페이지 유지)
+  const emptyRowCount = Math.max(0, lastPageCap - usedRowsOnLastPage);
+
+  // 기존 빈 줄 제거 후 합계 행 아래에 공란 채우기
+  if (tfoot) {
+    tfoot.querySelectorAll('tr.report-empty-row').forEach(el => el.remove());
+    for (let i = 0; i < emptyRowCount; i++) {
+      const emptyTr = document.createElement('tr');
+      emptyTr.className = 'report-empty-row';
+      emptyTr.innerHTML = '<td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td>';
+      tfoot.appendChild(emptyTr);
+    }
+  }
+
+  if (printSpacer) {
+    printSpacer.style.display = 'none';
+    printSpacer.style.height = '0';
+  }
+
+  // 마지막 페이지 하단 4행 이상 빈 줄이 있으면 결재칸을 빈 줄 우측 하단 위에 겹쳐 배치 (원본 PDF 동일)
+  if (footerWrap) {
+    footerWrap.style.marginTop = emptyRowCount >= 4 ? '-22mm' : '3mm';
+  }
+
   paper.style.minHeight = (pages * 297) + 'mm';
 }
 
