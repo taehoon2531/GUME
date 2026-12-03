@@ -12126,7 +12126,10 @@ function parsePastedText(text) {
     const lineStr = line.toLowerCase();
     if (i === 0 && (lineStr.includes('일자') || lineStr.includes('입고일') || lineStr.includes('거래처') || lineStr.includes('공급처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
       if (cols.length >= 12 && (lineStr.includes('공급처명') || lineStr.includes('입고량') || lineStr.includes('가입고량') || lineStr.includes('입고수량') || lineStr.includes('입고금액'))) {
-        const idx = name => cols.findIndex(c => c.replace(/\s+/g, '') === name);
+        const idx = name => {
+          const exact = cols.findIndex(c => c.replace(/\s+/g, '') === name);
+          return exact >= 0 ? exact : cols.findIndex(c => c.replace(/\s+/g, '').includes(name));
+        };
         const hasPreQty = idx('가입고량') >= 0;
         erpHeaderMap = {
           date: Math.max(0, idx('입고일')),
@@ -12232,6 +12235,7 @@ function parsePastedText(text) {
 }
 
 function loadPastedTextIntoGrid(text, sourceName) {
+  window._lastPastedRawText = text;
   const parsed = parsePastedText(text);
   if (parsed.length === 0) {
     showToast('유효한 테이블 데이터를 파싱할 수 없습니다.', 'warning');
@@ -12431,6 +12435,13 @@ function setSyncTargetCategory(cat) {
   });
   const qtyTh = document.getElementById('syncGridQtyHeader');
   if (qtyTh) qtyTh.textContent = (window._syncTargetCategory === 'rawmaterials') ? '발주수량(KG)' : '수량';
+  if (window._lastPastedRawText && pastedSpreadsheetRows && pastedSpreadsheetRows.length > 0) {
+    const reparsed = parsePastedText(window._lastPastedRawText);
+    if (reparsed.length > 0) {
+      pastedSpreadsheetRows = reparsed;
+      renderPastedSpreadsheetTable();
+    }
+  }
 }
 
 function getRowDedupKey(r, includeMaterial = false) {
