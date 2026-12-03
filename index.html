@@ -3674,8 +3674,8 @@ canvas.custom-chart {
     <div class="header-actions">
       <div class="header-date-badges" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
         <span id="headerSuppliesLastDate" class="badge" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">📋 소모품 최종: 2026-11-26</span>
-        <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">🧱 부자재 최종: 2026-11-10</span>
-        <span class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">🏭 원자재 최종: 2026-11-13</span>
+        <span id="headerSubLastDate" class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">🧱 부자재 최종: 2026-11-10</span>
+        <span id="headerRawLastDate" class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">🏭 원자재 최종: 2026-11-13</span>
       </div>
       <div class="data-status-pill" id="headerDataStatusPill" onclick="runAutoDataHealing(true)" style="cursor: pointer; transition: all 0.2s ease;" title="데이터 상태 점검 및 자동 자가 복구 (클릭 시 즉시 실행)">
         <span class="status-dot"></span>
@@ -5957,6 +5957,15 @@ canvas.custom-chart {
             </div>
           </div>
 
+          <!-- Target Category Selector -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; padding: 8px 12px; background: var(--bg-secondary); border-radius: 8px; border: 1px solid var(--card-border);">
+            <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">📂 등록 대상 분류:</span>
+            <button type="button" class="btn btn-sm" id="btnSyncCat_consumables" onclick="setSyncTargetCategory('consumables')" style="font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 6px; background: #1e40af; color: #fff; border: 1px solid #1e3a8a;">📋 소모품</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnSyncCat_submaterials" onclick="setSyncTargetCategory('submaterials')" style="font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 6px;">🧱 부자재</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnSyncCat_rawmaterials" onclick="setSyncTargetCategory('rawmaterials')" style="font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 6px;">🏭 원자재</button>
+            <span id="syncTargetHint" style="font-size: 0.76rem; color: var(--text-muted); margin-left: auto;">선택한 분류의 클라우드 SQLite DB에 실시간 저장됩니다.</span>
+          </div>
+
           <!-- Quick Paste Input Zone -->
           <div id="pasteDropZone" class="paste-drop-zone" onclick="focusPasteInput()">
             <div style="display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-secondary); font-size: 0.9rem;">
@@ -6326,7 +6335,12 @@ canvas.custom-chart {
         </div>
         <button class="modal-close" onclick="closeCloudDeltaModal()" style="font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border: none; background: none;">✕</button>
       </div>
-      <div style="padding: 12px 20px; border-bottom: 1px solid var(--card-border); display: flex; gap: 8px; background: var(--bg-secondary); align-items: center; flex-wrap: wrap;">
+      <div style="padding: 10px 20px 0; display: flex; gap: 6px; background: var(--bg-secondary); flex-wrap: wrap;">
+        <button type="button" class="btn btn-sm" id="btnCloudModalCat_consumables" onclick="setCloudModalCategory('consumables')" style="font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 6px; background: #1e40af; color: #fff;">📋 소모품 (<span id="cloudModalTabCnt_consumables">0</span>)</button>
+        <button type="button" class="btn btn-sm btn-outline" id="btnCloudModalCat_submaterials" onclick="setCloudModalCategory('submaterials')" style="font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 6px;">🧱 부자재 (<span id="cloudModalTabCnt_submaterials">0</span>)</button>
+        <button type="button" class="btn btn-sm btn-outline" id="btnCloudModalCat_rawmaterials" onclick="setCloudModalCategory('rawmaterials')" style="font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 6px;">🏭 원자재 (<span id="cloudModalTabCnt_rawmaterials">0</span>)</button>
+      </div>
+      <div style="padding: 10px 20px 12px; border-bottom: 1px solid var(--card-border); display: flex; gap: 8px; background: var(--bg-secondary); align-items: center; flex-wrap: wrap;">
         <input type="text" id="cloudDeltaSearchInput" placeholder="🔍 날짜, 거래처, 품명, 규격, 비고 검색..." style="flex: 1; min-width: 220px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--slate-300); font-size: 0.85rem;" oninput="renderCloudDeltaTable()">
         <button class="btn btn-sm btn-outline" onclick="refreshCloudDeltaModal()" style="font-weight: 600;">🔄 새로고침</button>
         <button class="btn btn-sm btn-outline" onclick="clearAllCloudDeltaRows()" style="color: var(--danger); border-color: #fca5a5; font-weight: 600;">🗑️ 전체 비우기</button>
@@ -11947,129 +11961,6 @@ function submitVendorRegister() {
   saveVendorsToStorage();
   resetRegisterForm();
   renderVendorMgmtTable();
-  if (typeof renderVendorSidebar === 'function') renderVendorSidebar();
-  showToast(`'${name}' 거래처가 신규 등록되었습니다.`, 'success');
-}
-
-function resetRegisterForm() {
-  if (document.getElementById('regFormVendorName')) document.getElementById('regFormVendorName').value = '';
-  if (document.getElementById('regFormContactPerson')) document.getElementById('regFormContactPerson').value = '';
-  if (document.getElementById('regFormContactPhone')) document.getElementById('regFormContactPhone').value = '';
-  if (document.getElementById('regFormEmail')) document.getElementById('regFormEmail').value = '';
-  if (document.getElementById('regFormManager')) document.getElementById('regFormManager').value = '';
-  if (document.getElementById('regFormRemarks')) document.getElementById('regFormRemarks').value = '';
-}
-
-function resetVendorForm() {
-  resetRegisterForm();
-  cancelVendorEdit();
-}
-
-function saveVendorForm() {
-  const regSec = document.getElementById('vendorRegisterSection');
-  if (regSec && regSec.style.display !== 'none') {
-    submitVendorRegister();
-  } else {
-    submitVendorUpdate();
-  }
-}
-
-function deleteVendor(v) {
-  if (confirm(`'${v}' 거래처를 삭제하시겠습니까?\n(기존 거래 내역 데이터는 유지됩니다.)`)) {
-    delete vendorContacts[v];
-    if (userVendorRenames && userVendorRenames[v]) {
-      delete userVendorRenames[v];
-      saveVendorRenamesToStorage();
-    }
-    saveVendorsToStorage();
-    renderVendorMgmtTable();
-    if (typeof renderVendorSidebar === 'function') renderVendorSidebar();
-    if (typeof renderPivotView === 'function') renderPivotView();
-    const sel = document.getElementById('editVendorSelect');
-    if (sel && sel.value === v) {
-      cancelVendorEdit();
-    }
-    showToast(`'${v}' 거래처가 삭제되었습니다.`, 'info');
-  }
-}
-
-// ==========================================
-// 10. TAB 5: Excel Quick Paste & Spreadsheet Grid Sync
-// ==========================================
-function focusPasteInput() {
-  const el = document.getElementById('pasteDirectInput');
-  const zone = document.getElementById('pasteDropZone');
-  if (el) el.focus();
-  if (zone) {
-    zone.style.borderColor = '#2563eb';
-    zone.style.background = '#eff6ff';
-    zone.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.2)';
-    showToast('📋 붙여넣기 대기 중! 엑셀에서 복사(Ctrl+C)한 상태에서 키보드의 Ctrl + V 를 누르세요.', 'info');
-    setTimeout(() => {
-      zone.style.borderColor = '';
-      zone.style.background = '';
-      zone.style.boxShadow = '';
-    }, 2500);
-  }
-}
-
-function handleDirectPaste(e) {
-  e.preventDefault();
-  const clipboardData = e.clipboardData || window.clipboardData;
-  const pastedText = clipboardData.getData('text');
-  if (!pastedText || !pastedText.trim()) return;
-  loadPastedTextIntoGrid(pastedText);
-}
-
-function pasteFromClipboard() {
-  if (navigator.clipboard && navigator.clipboard.readText) {
-    navigator.clipboard.readText()
-      .then(text => {
-        if (!text || !text.trim()) {
-          showToast('클립보드가 비어있습니다. 엑셀에서 데이터를 먼저 복사(Ctrl+C)해주세요.', 'warning');
-          return;
-        }
-        loadPastedTextIntoGrid(text);
-      })
-      .catch(err => {
-        const text = prompt('엑셀에서 복사(Ctrl+C)한 텍스트를 여기에 붙여넣기(Ctrl+V) 하세요:');
-        if (text) loadPastedTextIntoGrid(text);
-      });
-  } else {
-    const text = prompt('엑셀에서 복사(Ctrl+C)한 텍스트를 여기에 붙여넣기(Ctrl+V) 하세요:');
-    if (text) loadPastedTextIntoGrid(text);
-  }
-}
-
-function initPasteListener() {
-  window.addEventListener('paste', (e) => {
-    const syncTab = document.getElementById('tab-sync');
-    if (!syncTab || !syncTab.classList.contains('active')) return;
-    
-    // If user is currently typing in an input/textarea inside the table or modal, let it paste normally
-    const activeEl = document.activeElement;
-    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.id !== 'pasteDirectInput') {
-      return;
-    }
-    
-    const text = (e.clipboardData || window.clipboardData).getData('text');
-    if (text && (text.includes('\t') || text.includes(','))) {
-      e.preventDefault();
-      loadPastedTextIntoGrid(text);
-    }
-  });
-}
-
-function parsePastedText(text) {
-  if (!text || !text.trim()) return [];
-  const lines = text.trim().split(/\r?\n/);
-  const rows = [];
-  
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    
-    let cols = [];
     if (i === 0 && (lineStr.includes('일자') || lineStr.includes('거래처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
       continue;
     }
@@ -12086,7 +11977,14 @@ function parsePastedText(text) {
     
     let q = 0, p = 0, amt = 0, remark = '';
     
-    if (cols.length >= 8) {
+    if (cols.length >= 9) {
+      q = parseFloat((cols[4] || '0').replace(/,/g, '')) || 0;
+      p = parseFloat((cols[5] || '0').replace(/,/g, '')) || 0;
+      amt = parseFloat((cols[6] || '0').replace(/,/g, '')) || (q * p);
+      remark = cols[7] || '';
+      rows.push([d, v, item, spec, q, p, amt, remark, (cols[8] || '').trim()]);
+      continue;
+    } else if (cols.length >= 8) {
       q = parseFloat((cols[4] || '0').replace(/,/g, '')) || 0;
       p = parseFloat((cols[5] || '0').replace(/,/g, '')) || 0;
       amt = parseFloat((cols[6] || '0').replace(/,/g, '')) || (q * p);
@@ -12280,25 +12178,147 @@ function configureCloudAdminPin() {
   showToast('🔑 관리자 PIN이 이 기기에 저장되었습니다.', 'success');
 }
 
-function updateLiveCountBadges() {
-  const total = allData ? allData.length : 0;
-  const headerTotal = document.getElementById('headerTotalCount');
-  if (headerTotal) headerTotal.textContent = `${formatNumber(total)}건 로드됨`;
-  const catBtn = document.getElementById('btnCatConsumable');
-  if (catBtn) catBtn.textContent = `📋 소모품 (${formatNumber(total)}건)`;
-  const cloudBtnCount = document.getElementById('cloudDeltaBtnCount');
-  if (cloudBtnCount) cloudBtnCount.textContent = formatNumber((window._cloudDeltaRows || []).length);
+// ==========================================
+// ☁️ Cloudflare D1 (SQLite) Cloud Sync Engine (소모품·부자재·원자재 통합)
+// ==========================================
+window._syncTargetCategory = 'consumables';
+window._cloudModalCategory = 'consumables';
+window._cloudDeltaByCat = { consumables: [], submaterials: [], rawmaterials: [] };
+window._cloudDeltaRows = [];
+window._cloudDeltaCount = 0;
 
-  if (allData && allData.length > 0) {
-    let maxD = '2026-11-26';
-    const limit = Math.min(allData.length, 600);
-    for (let i = 0; i < limit; i++) {
-      const d = allData[i] && allData[i][0];
-      if (d && d > maxD) maxD = d;
+function getCategoryLabelKo(cat) {
+  if (cat === 'submaterials') return '부자재';
+  if (cat === 'rawmaterials') return '원자재';
+  return '소모품';
+}
+
+function setSyncTargetCategory(cat) {
+  window._syncTargetCategory = (cat === 'submaterials' || cat === 'rawmaterials') ? cat : 'consumables';
+  const cats = [
+    { id: 'consumables', bg: '#1e40af', border: '#1e3a8a' },
+    { id: 'submaterials', bg: '#b45309', border: '#92400e' },
+    { id: 'rawmaterials', bg: '#047857', border: '#065f46' }
+  ];
+  cats.forEach(c => {
+    const btn = document.getElementById(`btnSyncCat_${c.id}`);
+    if (!btn) return;
+    if (c.id === window._syncTargetCategory) {
+      btn.className = 'btn btn-sm';
+      btn.style.background = c.bg;
+      btn.style.color = '#fff';
+      btn.style.borderColor = c.border;
+    } else {
+      btn.className = 'btn btn-sm btn-outline';
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.borderColor = '';
     }
-    const lastBadge = document.getElementById('headerSuppliesLastDate');
-    if (lastBadge) lastBadge.textContent = `📋 소모품 최종: ${maxD}`;
+  });
+}
+
+function getRowDedupKey(r, includeMaterial = false) {
+  if (!r) return '';
+  const base = [
+    String(r[0] || '').trim(),
+    String(r[1] || '').trim(),
+    String(r[2] || '').trim(),
+    String(r[3] || '').trim(),
+    Number(r[4]) || 0,
+    Number(r[5]) || 0,
+    Number(r[6]) || 0,
+    String(r[7] || '').trim()
+  ];
+  if (includeMaterial) base.push(String(r[8] || '').trim());
+  return base.join('|');
+}
+
+function getSavedAdminPin() {
+  try { return localStorage.getItem('SNW_CLOUD_ADMIN_PIN') || ''; } catch (e) { return ''; }
+}
+
+function setSavedAdminPin(pin) {
+  try {
+    if (pin) localStorage.setItem('SNW_CLOUD_ADMIN_PIN', pin);
+    else localStorage.removeItem('SNW_CLOUD_ADMIN_PIN');
+  } catch (e) {}
+}
+
+function configureCloudAdminPin() {
+  const cur = getSavedAdminPin();
+  const next = prompt(
+    'Cloudflare D1 클라우드 DB에 데이터를 저장/삭제할 때 사용할 관리자 비밀번호(ADMIN_PIN)를 입력하세요.\n(Cloudflare Worker 설정의 ADMIN_PIN 값과 동일해야 하며, 기기에 1회 저장됩니다.)',
+    cur
+  );
+  if (next === null) return;
+  const trimmed = next.trim();
+  if (!trimmed) {
+    setSavedAdminPin('');
+    showToast('저장된 관리자 PIN이 삭제되었습니다.', 'info');
+    return;
   }
+  setSavedAdminPin(trimmed);
+  showToast('🔑 관리자 PIN이 이 기기에 저장되었습니다.', 'success');
+}
+
+function getMaxDateInDataset(arr, fallback) {
+  if (!arr || arr.length === 0) return fallback;
+  let maxD = fallback || '';
+  for (let i = 0; i < arr.length; i++) {
+    const d = arr[i] && arr[i][0];
+    if (d && d > maxD) maxD = d;
+  }
+  return maxD || fallback;
+}
+
+function updateLiveCountBadges() {
+  const supTotal = allData ? allData.length : 0;
+  const subTotal = (typeof subData !== 'undefined' && subData) ? subData.length : 0;
+  const rawTotal = (typeof rawData !== 'undefined' && rawData) ? rawData.length : 0;
+
+  const headerTotal = document.getElementById('headerTotalCount');
+  if (headerTotal) headerTotal.textContent = `${formatNumber(supTotal)}건 로드됨`;
+  const catBtn = document.getElementById('btnCatConsumable');
+  if (catBtn) catBtn.textContent = `📋 소모품 (${formatNumber(supTotal)}건)`;
+  const subBtn = document.getElementById('btnCatSub');
+  if (subBtn) subBtn.textContent = `🧱 부자재 (${formatNumber(subTotal)}건)`;
+  const rawBtn = document.getElementById('btnCatRaw');
+  if (rawBtn) rawBtn.textContent = `🏭 원자재 (${formatNumber(rawTotal)}건)`;
+
+  const totalCloud = (window._cloudDeltaByCat.consumables.length) +
+                     (window._cloudDeltaByCat.submaterials.length) +
+                     (window._cloudDeltaByCat.rawmaterials.length);
+  const cloudBtnCount = document.getElementById('cloudDeltaBtnCount');
+  if (cloudBtnCount) cloudBtnCount.textContent = formatNumber(totalCloud);
+
+  const supMax = getMaxDateInDataset(allData, '2026-11-26');
+  const subMax = getMaxDateInDataset(typeof subData !== 'undefined' ? subData : [], '2026-11-10');
+  const rawMax = getMaxDateInDataset(typeof rawData !== 'undefined' ? rawData : [], '2026-11-13');
+
+  const supBadge = document.getElementById('headerSuppliesLastDate');
+  if (supBadge) supBadge.textContent = `📋 소모품 최종: ${supMax}`;
+  const subBadge = document.getElementById('headerSubLastDate');
+  if (subBadge) subBadge.textContent = `🧱 부자재 최종: ${subMax}`;
+  const rawBadge = document.getElementById('headerRawLastDate');
+  if (rawBadge) rawBadge.textContent = `🏭 원자재 최종: ${rawMax}`;
+}
+
+function setCloudModalCategory(cat) {
+  window._cloudModalCategory = (cat === 'submaterials' || cat === 'rawmaterials') ? cat : 'consumables';
+  ['consumables', 'submaterials', 'rawmaterials'].forEach(c => {
+    const btn = document.getElementById(`btnCloudModalCat_${c}`);
+    if (!btn) return;
+    if (c === window._cloudModalCategory) {
+      btn.className = 'btn btn-sm';
+      btn.style.background = c === 'submaterials' ? '#b45309' : (c === 'rawmaterials' ? '#047857' : '#1e40af');
+      btn.style.color = '#fff';
+    } else {
+      btn.className = 'btn btn-sm btn-outline';
+      btn.style.background = '';
+      btn.style.color = '';
+    }
+  });
+  renderCloudDeltaTable();
 }
 
 async function openCloudDeltaModal() {
@@ -12323,7 +12343,13 @@ function renderCloudDeltaTable() {
   const tbody = document.getElementById('cloudDeltaTableBody');
   const countEl = document.getElementById('cloudDeltaModalCount');
   const q = (document.getElementById('cloudDeltaSearchInput')?.value || '').toLowerCase().trim();
-  const rows = window._cloudDeltaRows || [];
+  const cat = window._cloudModalCategory || 'consumables';
+  const rows = (window._cloudDeltaByCat && window._cloudDeltaByCat[cat]) ? window._cloudDeltaByCat[cat] : [];
+
+  ['consumables', 'submaterials', 'rawmaterials'].forEach(c => {
+    const el = document.getElementById(`cloudModalTabCnt_${c}`);
+    if (el) el.textContent = formatNumber((window._cloudDeltaByCat[c] || []).length);
+  });
 
   const filtered = q
     ? rows.filter(r =>
@@ -12339,12 +12365,13 @@ function renderCloudDeltaTable() {
   if (!tbody) return;
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">${rows.length === 0 ? '클라우드 DB에 추가된 내역이 없습니다.' : '검색 결과가 없습니다.'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">${rows.length === 0 ? `클라우드 DB에 추가된 ${getCategoryLabelKo(cat)} 내역이 없습니다.` : '검색 결과가 없습니다.'}</td></tr>`;
     return;
   }
 
+  const idIdx = cat === 'consumables' ? 8 : 9;
   tbody.innerHTML = filtered.map(r => {
-    const rowId = r[8];
+    const rowId = r[idIdx];
     return `
       <tr style="border-bottom: 1px solid var(--card-border);">
         <td style="padding: 7px 10px; text-align: center; white-space: nowrap;">${escapeHtml(String(r[0] || ''))}</td>
@@ -12375,21 +12402,24 @@ async function ensureAdminPinPrompt() {
 }
 
 async function deleteCloudDeltaRow(rowId) {
-  const row = (window._cloudDeltaRows || []).find(r => Number(r[8]) === Number(rowId));
-  const desc = row ? `\n[${row[0]} | ${row[1]} | ${row[2]}]` : '';
+  const cat = window._cloudModalCategory || 'consumables';
+  const idIdx = cat === 'consumables' ? 8 : 9;
+  const rows = window._cloudDeltaByCat[cat] || [];
+  const row = rows.find(r => Number(r[idIdx]) === Number(rowId));
+  const desc = row ? `\n[${getCategoryLabelKo(cat)} | ${row[0]} | ${row[1]} | ${row[2]}]` : '';
   if (!confirm(`이 내역을 클라우드 DB에서 삭제하시겠습니까?${desc}`)) return;
 
   const pin = await ensureAdminPinPrompt();
   if (!pin) return;
 
   try {
-    const res = await fetch(getCloudApiUrl(`/api/supplies?id=${encodeURIComponent(rowId)}`), {
+    const res = await fetch(getCloudApiUrl(`/api/supplies?category=${encodeURIComponent(cat)}&id=${encodeURIComponent(rowId)}`), {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
         'X-Admin-Pin': pin
       },
-      body: JSON.stringify({ id: rowId })
+      body: JSON.stringify({ category: cat, id: rowId })
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
@@ -12403,19 +12433,20 @@ async function deleteCloudDeltaRow(rowId) {
     }
     await syncCloudSupplies(false);
     renderCloudDeltaTable();
-    showToast('🗑️ 클라우드 DB에서 해당 내역이 삭제되었습니다.', 'success');
+    showToast(`🗑️ 클라우드 DB(${getCategoryLabelKo(cat)})에서 해당 내역이 삭제되었습니다.`, 'success');
   } catch (err) {
     alert('⚠️ 클라우드 서버 연결 실패');
   }
 }
 
 async function clearAllCloudDeltaRows() {
-  const total = (window._cloudDeltaRows || []).length;
+  const cat = window._cloudModalCategory || 'consumables';
+  const total = (window._cloudDeltaByCat[cat] || []).length;
   if (total === 0) {
-    showToast('비울 클라우드 데이터가 없습니다.', 'info');
+    showToast(`비울 ${getCategoryLabelKo(cat)} 클라우드 데이터가 없습니다.`, 'info');
     return;
   }
-  if (!confirm(`⚠️ 주의: 클라우드 DB에 저장된 추가 데이터 ${formatNumber(total)}건을 모두 삭제하시겠습니까?\n(기존 data.js 원본 데이터는 유지됩니다)`)) return;
+  if (!confirm(`⚠️ 주의: 클라우드 DB에 저장된 ${getCategoryLabelKo(cat)} 추가 데이터 ${formatNumber(total)}건을 모두 삭제하시겠습니까?\n(기존 기본 파일 데이터는 유지됩니다)`)) return;
 
   const pin = await ensureAdminPinPrompt();
   if (!pin) return;
@@ -12427,7 +12458,7 @@ async function clearAllCloudDeltaRows() {
         'Content-Type': 'application/json',
         'X-Admin-Pin': pin
       },
-      body: JSON.stringify({ clearAll: true })
+      body: JSON.stringify({ category: cat, clearAll: true })
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
@@ -12441,7 +12472,7 @@ async function clearAllCloudDeltaRows() {
     }
     await syncCloudSupplies(false);
     renderCloudDeltaTable();
-    showToast(`🗑️ 클라우드 DB ${formatNumber(data.deleted || total)}건이 모두 삭제되었습니다.`, 'success');
+    showToast(`🗑️ ${getCategoryLabelKo(cat)} 클라우드 DB ${formatNumber(data.deleted || total)}건이 모두 삭제되었습니다.`, 'success');
   } catch (err) {
     alert('⚠️ 클라우드 서버 연결 실패');
   }
@@ -12454,40 +12485,50 @@ function getCloudApiUrl(path) {
   return 'https://gume.koa9313.workers.dev' + path;
 }
 
+function mergeCategoryDelta(baseData, cloudRows, colCount, includeMaterial) {
+  const seen = new Set();
+  for (let i = 0; i < baseData.length; i++) {
+    seen.add(getRowDedupKey(baseData[i], includeMaterial));
+  }
+  const newFromCloud = [];
+  for (let i = 0; i < cloudRows.length; i++) {
+    const r = cloudRows[i].slice(0, colCount);
+    const k = getRowDedupKey(r, includeMaterial);
+    if (!seen.has(k)) {
+      seen.add(k);
+      newFromCloud.push(r);
+    }
+  }
+  return newFromCloud;
+}
+
 async function syncCloudSupplies(showFeedback = false) {
   if (!location.protocol.startsWith('http')) {
     if (showFeedback) showToast('로컬 파일 모드에서는 클라우드 동기화가 지원되지 않습니다. 웹 주소(workers.dev)에서 이용해 주세요.', 'warning');
     return false;
   }
   try {
-    const res = await fetch(getCloudApiUrl('/api/supplies'), { cache: 'no-store' });
+    const res = await fetch(getCloudApiUrl('/api/supplies?all=1'), { cache: 'no-store' });
     if (!res.ok) {
       if (showFeedback) showToast('클라우드 DB 연결 확인 중 오류가 발생했습니다.', 'warning');
       return false;
     }
     const data = await res.json();
-    if (!data || !data.ok || !Array.isArray(data.rows)) return false;
+    if (!data || !data.ok) return false;
 
-    window._cloudDeltaRows = data.rows;
-    const baseData = (window.INITIAL_SUPPLIES_DATA && Array.isArray(window.INITIAL_SUPPLIES_DATA)) ? window.INITIAL_SUPPLIES_DATA : [];
-    const seen = new Set();
-    for (let i = 0; i < baseData.length; i++) {
-      seen.add(getRowDedupKey(baseData[i]));
-    }
+    const supCloud = Array.isArray(data.consumables) ? data.consumables : (Array.isArray(data.rows) ? data.rows : []);
+    const subCloud = Array.isArray(data.submaterials) ? data.submaterials : [];
+    const rawCloud = Array.isArray(data.rawmaterials) ? data.rawmaterials : [];
 
-    const newFromCloud = [];
-    for (let i = 0; i < data.rows.length; i++) {
-      const r = data.rows[i].slice(0, 8);
-      const k = getRowDedupKey(r);
-      if (!seen.has(k)) {
-        seen.add(k);
-        newFromCloud.push(r);
-      }
-    }
+    window._cloudDeltaByCat = { consumables: supCloud, submaterials: subCloud, rawmaterials: rawCloud };
+    window._cloudDeltaRows = supCloud;
 
-    window._cloudDeltaCount = newFromCloud.length;
-    if (newFromCloud.length > 0 || window._isUsingLocalDB) {
-      allData = newFromCloud.concat(baseData);
+    // 1. 소모품 병합
+    const baseSup = (window.INITIAL_SUPPLIES_DATA && Array.isArray(window.INITIAL_SUPPLIES_DATA)) ? window.INITIAL_SUPPLIES_DATA : [];
+    const newSup = mergeCategoryDelta(baseSup, supCloud, 8, false);
+    window._cloudDeltaCount = newSup.length;
+    if (newSup.length > 0 || window._isUsingLocalDB || allData.length !== baseSup.length) {
+      allData = newSup.concat(baseSup);
       window._isUsingLocalDB = false;
       try { assignPriceTrends(allData); } catch (e) {}
       try { loadStoredVendors(); } catch (e) {}
@@ -12500,15 +12541,41 @@ async function syncCloudSupplies(showFeedback = false) {
       try { renderVendorMgmtTable(); } catch (e) {}
     }
 
+    // 2. 부자재 병합
+    if (typeof subData !== 'undefined') {
+      const baseSub = (window.INITIAL_SUB_MATERIALS_DATA && Array.isArray(window.INITIAL_SUB_MATERIALS_DATA)) ? window.INITIAL_SUB_MATERIALS_DATA : [];
+      const newSub = mergeCategoryDelta(baseSub, subCloud, 9, true);
+      if (newSub.length > 0 || subData.length !== baseSub.length) {
+        subData = newSub.concat(baseSub);
+        try { assignPriceTrends(subData); } catch (e) {}
+        try { subDatalistsPopulated = false; populateSubDatalists(); } catch (e) {}
+        try { applySubFilters(); } catch (e) {}
+        try { renderSubVendorSidebar(); } catch (e) {}
+      }
+    }
+
+    // 3. 원자재 병합
+    if (typeof rawData !== 'undefined') {
+      const baseRaw = (window.INITIAL_RAW_MATERIALS_DATA && Array.isArray(window.INITIAL_RAW_MATERIALS_DATA)) ? window.INITIAL_RAW_MATERIALS_DATA : [];
+      const newRaw = mergeCategoryDelta(baseRaw, rawCloud, 9, true);
+      if (newRaw.length > 0 || rawData.length !== baseRaw.length) {
+        rawData = newRaw.concat(baseRaw);
+        try { assignPriceTrends(rawData); } catch (e) {}
+        try { rawDatalistsPopulated = false; populateRawDatalists(); } catch (e) {}
+        try { applyRawFilters(); } catch (e) {}
+        try { renderRawVendorSidebar(); } catch (e) {}
+      }
+    }
+
     updateSyncInfo();
     updateFooterInfo();
     updateLiveCountBadges();
-    if (typeof syncCategorySwitcher === 'function' && window.currentCategory === 'consumables') {
-      try { syncCategorySwitcher('consumables'); } catch (e) {}
+    if (typeof syncCategorySwitcher === 'function') {
+      try { syncCategorySwitcher(window.currentCategory || 'consumables'); } catch (e) {}
     }
 
     if (showFeedback) {
-      showToast(`☁️ 클라우드 SQLite 동기화 완료! (클라우드 추가분 ${formatNumber(newFromCloud.length)}건)`, 'success');
+      showToast(`☁️ 클라우드 동기화 완료! (소모품 +${supCloud.length}, 부자재 +${subCloud.length}, 원자재 +${rawCloud.length})`, 'success');
     }
     return true;
   } catch (err) {
@@ -12518,7 +12585,7 @@ async function syncCloudSupplies(showFeedback = false) {
   }
 }
 
-async function pushRowsToCloudDB(rows) {
+async function pushRowsToCloudDB(rows, category = 'consumables') {
   let pin = getSavedAdminPin();
   if (!pin) {
     const input = prompt('☁️ 클라우드 SQLite DB에 저장하려면 관리자 비밀번호(ADMIN_PIN)를 입력하세요.\n(최초 1회 입력 후 이 기기에 기억됩니다.)');
@@ -12535,7 +12602,7 @@ async function pushRowsToCloudDB(rows) {
       'Content-Type': 'application/json',
       'X-Admin-Pin': pin
     },
-    body: JSON.stringify({ rows })
+    body: JSON.stringify({ category, rows })
   });
 
   const data = await res.json().catch(() => ({}));
@@ -12562,36 +12629,42 @@ async function applyPastedData(mode) {
   }
 
   const isWebMode = location.protocol.startsWith('http');
+  const targetCat = window._syncTargetCategory || 'consumables';
+  const catNameKo = getCategoryLabelKo(targetCat);
+  const isMat = targetCat !== 'consumables';
+  const targetArr = targetCat === 'submaterials'
+    ? (typeof subData !== 'undefined' ? subData : [])
+    : (targetCat === 'rawmaterials' ? (typeof rawData !== 'undefined' ? rawData : []) : allData);
   
   if (mode === 'append') {
     const existingKeys = new Set();
-    for (let i = 0; i < allData.length; i++) existingKeys.add(getRowDedupKey(allData[i]));
+    for (let i = 0; i < targetArr.length; i++) existingKeys.add(getRowDedupKey(targetArr[i], isMat));
     const uniqueRows = [];
     let localDupCount = 0;
     for (let i = 0; i < validRows.length; i++) {
-      const k = getRowDedupKey(validRows[i]);
+      const k = getRowDedupKey(validRows[i], isMat);
       if (existingKeys.has(k)) {
         localDupCount++;
       } else {
         existingKeys.add(k);
-        uniqueRows.push(validRows[i]);
+        uniqueRows.push(isMat ? (validRows[i].length >= 9 ? validRows[i] : [...validRows[i], '']) : validRows[i].slice(0, 8));
       }
     }
 
     if (uniqueRows.length === 0) {
-      showToast(`입력하신 ${formatNumber(validRows.length)}건이 모두 이미 등록된 중복 데이터입니다. (자동 무시됨)`, 'info');
+      showToast(`입력하신 ${formatNumber(validRows.length)}건이 모두 이미 등록된 ${catNameKo} 중복 데이터입니다. (자동 무시됨)`, 'info');
       pastedSpreadsheetRows = [];
       renderPastedSpreadsheetTable();
       return;
     }
 
     const msg = isWebMode
-      ? `신규 ${formatNumber(uniqueRows.length)}건을 클라우드 SQLite DB에 저장하시겠습니까?${localDupCount > 0 ? `\n(중복 ${localDupCount}건은 자동 제외됩니다)` : ''}\n\n저장 시 PC와 모바일 앱에 즉시 동기화됩니다.`
-      : `총 ${formatNumber(uniqueRows.length)}건의 신규 구매 데이터를 기존 데이터(${formatNumber(allData.length)}건)에 누적 추가하시겠습니까?${localDupCount > 0 ? `\n(중복 ${localDupCount}건 자동 제외)` : ''}`;
+      ? `[${catNameKo}] 신규 ${formatNumber(uniqueRows.length)}건을 클라우드 SQLite DB에 저장하시겠습니까?${localDupCount > 0 ? `\n(중복 ${localDupCount}건은 자동 제외됩니다)` : ''}\n\n저장 시 PC와 모바일 앱에 즉시 동기화됩니다.`
+      : `총 ${formatNumber(uniqueRows.length)}건의 신규 ${catNameKo} 데이터를 기존 데이터(${formatNumber(targetArr.length)}건)에 누적 추가하시겠습니까?${localDupCount > 0 ? `\n(중복 ${localDupCount}건 자동 제외)` : ''}`;
     if (!confirm(msg)) return;
 
     if (isWebMode) {
-      const cloudRes = await pushRowsToCloudDB(uniqueRows);
+      const cloudRes = await pushRowsToCloudDB(uniqueRows, targetCat);
       if (cloudRes.cancelled) {
         showToast('저장이 취소되었습니다.', 'info');
         return;
@@ -12604,13 +12677,15 @@ async function applyPastedData(mode) {
       pastedSpreadsheetRows = [];
       renderPastedSpreadsheetTable();
       const totalSkipped = localDupCount + (cloudRes.duplicatesSkipped || 0);
-      showToast(`☁️ 클라우드 SQLite DB에 ${formatNumber(cloudRes.inserted)}건 저장 완료!${totalSkipped > 0 ? ` (중복 ${totalSkipped}건 제외)` : ''}`, 'success');
+      showToast(`☁️ [${catNameKo}] 클라우드 DB에 ${formatNumber(cloudRes.inserted)}건 저장 완료!${totalSkipped > 0 ? ` (중복 ${totalSkipped}건 제외)` : ''}`, 'success');
       return;
     }
 
-    allData = uniqueRows.concat(allData);
+    if (targetCat === 'consumables') allData = uniqueRows.concat(allData);
+    else if (targetCat === 'submaterials') subData = uniqueRows.concat(subData);
+    else if (targetCat === 'rawmaterials') rawData = uniqueRows.concat(rawData);
   } else if (mode === 'replace') {
-    const msg = `⚠️ 주의: 기존 데이터(${formatNumber(allData.length)}건)를 모두 지우고,\n현재 붙여넣은 ${formatNumber(validRows.length)}건으로 전체 교체하시겠습니까?`;
+    const msg = `⚠️ 주의: 기존 소모품 데이터(${formatNumber(allData.length)}건)를 모두 지우고,\n현재 붙여넣은 ${formatNumber(validRows.length)}건으로 전체 교체하시겠습니까?`;
     if (!confirm(msg)) return;
     allData = validRows;
   }

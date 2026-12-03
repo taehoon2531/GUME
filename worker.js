@@ -1,7 +1,7 @@
 /**
  * (주)에스앤더블류 구매 관리 대시보드 — Cloudflare Worker + D1 (SQLite) API
  * - 정적 파일(index.html, data/*.js, 통장사본/*)은 env.ASSETS로 제공
- * - /api/* 요청은 Cloudflare D1(snw-gume-db)과 연동하여 실시간 동기화 및 중복 제거
+ * - /api/* 요청은 Cloudflare D1(snw-gume-db)과 연동하여 소모품·부자재·원자재 실시간 동기화 및 중복 제거
  * - 쓰기/삭제(POST, DELETE)는 Cloudflare 환경변수 ADMIN_PIN 검증 필수
  */
 
@@ -27,6 +27,26 @@ async function ensureSchema(db) {
     db.prepare(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_supplies_delta_unique
       ON supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark)
+    `),
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS material_delta (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category TEXT NOT NULL,
+        date TEXT NOT NULL,
+        vendor TEXT NOT NULL,
+        item TEXT NOT NULL,
+        spec TEXT NOT NULL DEFAULT '',
+        qty REAL NOT NULL DEFAULT 0,
+        unit_price REAL NOT NULL DEFAULT 0,
+        amount REAL NOT NULL DEFAULT 0,
+        remark TEXT NOT NULL DEFAULT '',
+        material TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (datetime('now', '+9 hours'))
+      )
+    `),
+    db.prepare(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_material_delta_unique
+      ON material_delta (category, date, vendor, item, spec, qty, unit_price, amount, remark, material)
     `)
   ]);
   schemaEnsured = true;
@@ -67,7 +87,12 @@ function verifyAdminPin(request, env, bodyPin = '') {
   return { ok: true };
 }
 
-function normalizeRow(r) {
+function normalizeCategory(cat) {
+  if (cat === 'submaterials' || cat === 'rawmaterials') return cat;
+  return 'consumables';
+}
+
+function normalizeRow(r, includeMaterial = false) {
   if (!Array.isArray(r) || r.length < 3) return null;
   const date = String(r[0] || '').trim();
   const vendor = String(r[1] || '').trim();
@@ -78,7 +103,19 @@ function normalizeRow(r) {
   const unitPrice = Number(r[5]) || 0;
   const amount = Number(r[6]) || 0;
   const remark = String(r[7] || '').trim();
+  if (includeMaterial) {
+    const material = String(r[8] || '').trim();
+    return [date, vendor, item, spec, qty, unitPrice, amount, remark, material];
+  }
   return [date, vendor, item, spec, qty, unitPrice, amount, remark];
+}
+
+function mapSupplyRow(row) {
+  return [row.date, row.vendor, row.item, row.spec, row.qty, row.unit_price, row.amount, row.remark, row.id];
+}
+
+function mapMaterialRow(row) {
+  return [row.date, row.vendor, row.item, row.spec, row.qty, row.unit_price, row.amount, row.remark, row.material || '', row.id];
 }
 
 export default {
@@ -106,23 +143,41 @@ export default {
         await ensureSchema(env.DB);
 
         if (request.method === 'GET') {
-          const { results } = await env.DB.prepare(
-            'SELECT id, date, vendor, item, spec, qty, unit_price, amount, remark FROM supplies_delta ORDER BY date DESC, id DESC'
-          ).all();
+          if (url.searchParams.get('all') === '1') {
+            const [supRes, matRes] = await env.DB.batch([
+              env.DB.prepare('SELECT id, date, vendor, item, spec, qty, unit_price, amount, remark FROM supplies_delta ORDER BY date DESC, id DESC'),
+              env.DB.prepare('SELECT id, category, date, vendor, item, spec, qty, unit_price, amount, remark, material FROM material_delta ORDER BY date DESC, id DESC')
+            ]);
+            const consumables = (supRes.results || []).map(mapSupplyRow);
+            const submaterials = [];
+            const rawmaterials = [];
+            for (const row of (matRes.results || [])) {
+              if (row.category === 'submaterials') submaterials.push(mapMaterialRow(row));
+              else if (row.category === 'rawmaterials') rawmaterials.push(mapMaterialRow(row));
+            }
+            return jsonResponse({
+              ok: true,
+              consumables,
+              submaterials,
+              rawmaterials,
+              rows: consumables
+            });
+          }
 
-          const rows = (results || []).map(row => [
-            row.date,
-            row.vendor,
-            row.item,
-            row.spec,
-            row.qty,
-            row.unit_price,
-            row.amount,
-            row.remark,
-            row.id
-          ]);
-
-          return jsonResponse({ ok: true, count: rows.length, rows });
+          const category = normalizeCategory(url.searchParams.get('category'));
+          if (category === 'consumables') {
+            const { results } = await env.DB.prepare(
+              'SELECT id, date, vendor, item, spec, qty, unit_price, amount, remark FROM supplies_delta ORDER BY date DESC, id DESC'
+            ).all();
+            const rows = (results || []).map(mapSupplyRow);
+            return jsonResponse({ ok: true, category, count: rows.length, rows });
+          } else {
+            const { results } = await env.DB.prepare(
+              'SELECT id, date, vendor, item, spec, qty, unit_price, amount, remark, material FROM material_delta WHERE category = ? ORDER BY date DESC, id DESC'
+            ).bind(category).all();
+            const rows = (results || []).map(mapMaterialRow);
+            return jsonResponse({ ok: true, category, count: rows.length, rows });
+          }
         }
 
         if (request.method === 'POST') {
@@ -138,36 +193,45 @@ export default {
             return jsonResponse({ ok: false, error: auth.error, message: auth.message }, auth.status);
           }
 
+          const category = normalizeCategory(payload.category || url.searchParams.get('category'));
+          const isMaterial = category !== 'consumables';
           const inputRows = Array.isArray(payload.rows) ? payload.rows : [];
-          const normalized = inputRows.map(normalizeRow).filter(Boolean);
+          const normalized = inputRows.map(r => normalizeRow(r, isMaterial)).filter(Boolean);
           if (normalized.length === 0) {
             return jsonResponse({ ok: false, error: 'NO_ROWS', message: '저장할 유효한 데이터가 없습니다.' }, 400);
           }
 
-          const stmt = env.DB.prepare(`
-            INSERT OR IGNORE INTO supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          `);
-
           let inserted = 0;
-          // D1 batch in chunks of 100
-          for (let i = 0; i < normalized.length; i += 100) {
-            const chunk = normalized.slice(i, i + 100);
-            const batchStmts = chunk.map(r => stmt.bind(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]));
-            const res = await env.DB.batch(batchStmts);
-            for (const r of res) {
-              inserted += Number(r.meta?.changes || 0);
+          if (!isMaterial) {
+            const stmt = env.DB.prepare(`
+              INSERT OR IGNORE INTO supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            `);
+            for (let i = 0; i < normalized.length; i += 100) {
+              const chunk = normalized.slice(i, i + 100);
+              const batchStmts = chunk.map(r => stmt.bind(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]));
+              const res = await env.DB.batch(batchStmts);
+              for (const r of res) inserted += Number(r.meta?.changes || 0);
+            }
+          } else {
+            const stmt = env.DB.prepare(`
+              INSERT OR IGNORE INTO material_delta (category, date, vendor, item, spec, qty, unit_price, amount, remark, material)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `);
+            for (let i = 0; i < normalized.length; i += 100) {
+              const chunk = normalized.slice(i, i + 100);
+              const batchStmts = chunk.map(r => stmt.bind(category, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]));
+              const res = await env.DB.batch(batchStmts);
+              for (const r of res) inserted += Number(r.meta?.changes || 0);
             }
           }
 
           const duplicatesSkipped = normalized.length - inserted;
-          const totalRes = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM supplies_delta').first();
-
           return jsonResponse({
             ok: true,
+            category,
             inserted,
-            duplicatesSkipped,
-            totalDelta: Number(totalRes?.cnt || 0)
+            duplicatesSkipped
           });
         }
 
@@ -184,17 +248,24 @@ export default {
             return jsonResponse({ ok: false, error: auth.error, message: auth.message }, auth.status);
           }
 
+          const category = normalizeCategory(payload.category || url.searchParams.get('category'));
+          const isMaterial = category !== 'consumables';
+
           if (payload.clearAll === true) {
-            const res = await env.DB.prepare('DELETE FROM supplies_delta').run();
-            return jsonResponse({ ok: true, deleted: Number(res.meta?.changes || 0) });
+            const res = isMaterial
+              ? await env.DB.prepare('DELETE FROM material_delta WHERE category = ?').bind(category).run()
+              : await env.DB.prepare('DELETE FROM supplies_delta').run();
+            return jsonResponse({ ok: true, category, deleted: Number(res.meta?.changes || 0) });
           }
 
           const id = Number(payload.id || url.searchParams.get('id'));
           if (!id) {
             return jsonResponse({ ok: false, error: 'MISSING_ID', message: '삭제할 항목 ID가 없습니다.' }, 400);
           }
-          const res = await env.DB.prepare('DELETE FROM supplies_delta WHERE id = ?').bind(id).run();
-          return jsonResponse({ ok: true, deleted: Number(res.meta?.changes || 0) });
+          const res = isMaterial
+            ? await env.DB.prepare('DELETE FROM material_delta WHERE id = ? AND category = ?').bind(id, category).run()
+            : await env.DB.prepare('DELETE FROM supplies_delta WHERE id = ?').bind(id).run();
+          return jsonResponse({ ok: true, category, deleted: Number(res.meta?.changes || 0) });
         }
 
         return jsonResponse({ ok: false, error: 'METHOD_NOT_ALLOWED' }, 405);
