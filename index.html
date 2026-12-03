@@ -12096,6 +12096,7 @@ function parsePastedText(text) {
   if (!text || !text.trim()) return [];
   const lines = text.trim().split(/\r?\n/);
   const rows = [];
+  let erpHeaderMap = null;
   
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -12121,16 +12122,52 @@ function parsePastedText(text) {
     
     if (cols.length === 0) continue;
     
-    // Check if line 0 is a header row
+    // Check if line 0 is a header row (and detect ERP 18+ col header mapping dynamically)
     const lineStr = line.toLowerCase();
-    if (i === 0 && (lineStr.includes('일자') || lineStr.includes('거래처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
+    if (i === 0 && (lineStr.includes('일자') || lineStr.includes('입고일') || lineStr.includes('거래처') || lineStr.includes('공급처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
+      if (cols.length >= 12 && (lineStr.includes('공급처명') || lineStr.includes('입고량') || lineStr.includes('입고수량') || lineStr.includes('입고금액'))) {
+        const idx = name => cols.findIndex(c => c.replace(/\s+/g, '') === name);
+        erpHeaderMap = {
+          date: Math.max(0, idx('입고일')),
+          vendor: idx('공급처명') >= 0 ? idx('공급처명') : (cols.length - 1),
+          item: idx('품목명') >= 0 ? idx('품목명') : 3,
+          material: idx('재질') >= 0 ? idx('재질') : 4,
+          spec: idx('규격') >= 0 ? idx('규격') : 5,
+          unit: idx('단위') >= 0 ? idx('단위') : 6,
+          qty: idx('입고량') >= 0 ? idx('입고량') : (idx('입고수량') >= 0 ? idx('입고수량') : 8),
+          price: idx('단가') >= 0 ? idx('단가') : 10,
+          amount: idx('입고금액') >= 0 ? idx('입고금액') : 11,
+          itemCode: idx('품목') >= 0 ? idx('품목') : 2
+        };
+      }
       continue;
     }
     
     // Col 0: Date normalization
-    let d = cols[0] ? cols[0].replace(/[./]/g, '-').trim() : '';
+    const dateColIdx = erpHeaderMap ? erpHeaderMap.date : 0;
+    let d = cols[dateColIdx] ? cols[dateColIdx].replace(/[./]/g, '-').trim() : '';
     if (/^\d{2}-\d{2}-\d{2}$/.test(d)) {
       d = '20' + d;
+    }
+
+    // Auto-detect ERP 16+ column format (부자재/원자재 엑셀 복사: 입고일,공장,품목,품목명,재질,규격,단위,발주량,입고량,미납량,단가,입고금액,...,공급처명)
+    if (erpHeaderMap || cols.length >= 16) {
+      const m = erpHeaderMap || (cols.length >= 19
+        ? { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 7, qty: 9, price: 12, amount: 13, itemCode: 2 }
+        : { vendor: 17, item: 3, material: 4, spec: 5, unit: 6, qty: 8, price: 10, amount: 11, itemCode: 2 }
+      );
+      const v = (cols[m.vendor] || cols[cols.length - 1] || '').trim();
+      const item = (cols[m.item] || '').trim();
+      const mat = (cols[m.material] || '').trim();
+      const spec = (cols[m.spec] || '').trim();
+      const q = parseFloat((cols[m.qty] || '0').replace(/,/g, '')) || 0;
+      const p = parseFloat((cols[m.price] || '0').replace(/,/g, '')) || 0;
+      const amt = parseFloat((cols[m.amount] || '0').replace(/,/g, '')) || Math.round(q * p);
+      const itemCode = (cols[m.itemCode] || '').trim();
+      const unit = (cols[m.unit] || '').trim();
+      const remark = (itemCode && unit) ? `${itemCode} (${unit})` : (itemCode || unit);
+      rows.push([d, v, item, spec, q, p, amt, remark, mat]);
+      continue;
     }
     
     let v = cols[1] || '';
