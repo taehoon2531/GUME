@@ -4009,14 +4009,24 @@ canvas.custom-chart {
               </div>
             </div>
 
-            <!-- Date Range Filter -->
-            <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px dashed var(--slate-200); padding-top: 10px;">
+            <!-- Date Range & Page Size Toolbar -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px dashed var(--slate-200); padding-top: 10px;">
               <div class="date-filter-group">
                 <span>입고기간:</span>
                 <input type="date" id="subFilterStartDate" onchange="applySubFilters()">
                 <span>~</span>
                 <input type="date" id="subFilterEndDate" onchange="applySubFilters()">
                 <button class="btn btn-sm btn-outline" onclick="resetSubDateFilter()">전체</button>
+              </div>
+
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <select id="subPageSizeSelect" style="padding: 6px 10px; border-radius: 6px; border: 1px solid var(--slate-300); font-size: 0.82rem;" onchange="changeSubPageSize(this.value)">
+                  <option value="50">50개씩 보기</option>
+                  <option value="100" selected>100개씩 보기</option>
+                  <option value="200">200개씩 보기</option>
+                  <option value="500">500개씩 보기</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="exportSubToCSV()">📥 부자재 엑셀(CSV) 저장</button>
               </div>
             </div>
           </div>
@@ -4025,7 +4035,6 @@ canvas.custom-chart {
           <div class="table-container">
             <div class="table-info-bar">
               <span id="subTableInfoText">0건 중 0 - 0 표시</span>
-              <button class="btn btn-sm btn-outline" onclick="exportSubToCSV()">📥 부자재 엑셀(CSV) 저장</button>
             </div>
             <table class="data-table" id="subMaterialsTable">
               <thead>
@@ -4117,14 +4126,24 @@ canvas.custom-chart {
               </div>
             </div>
 
-            <!-- Date Range Filter -->
-            <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px dashed var(--slate-200); padding-top: 10px;">
+            <!-- Date Range & Page Size Toolbar -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px dashed var(--slate-200); padding-top: 10px;">
               <div class="date-filter-group">
                 <span>입고기간:</span>
                 <input type="date" id="rawFilterStartDate" onchange="applyRawFilters()">
                 <span>~</span>
                 <input type="date" id="rawFilterEndDate" onchange="applyRawFilters()">
                 <button class="btn btn-sm btn-outline" onclick="resetRawDateFilter()">전체</button>
+              </div>
+
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <select id="rawPageSizeSelect" style="padding: 6px 10px; border-radius: 6px; border: 1px solid var(--slate-300); font-size: 0.82rem;" onchange="changeRawPageSize(this.value)">
+                  <option value="50">50개씩 보기</option>
+                  <option value="100" selected>100개씩 보기</option>
+                  <option value="200">200개씩 보기</option>
+                  <option value="500">500개씩 보기</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="exportRawToCSV()">📥 원자재 엑셀(CSV) 저장</button>
               </div>
             </div>
           </div>
@@ -4133,7 +4152,6 @@ canvas.custom-chart {
           <div class="table-container">
             <div class="table-info-bar">
               <span id="rawTableInfoText">0건 중 0 - 0 표시</span>
-              <button class="btn btn-sm btn-outline" onclick="exportRawToCSV()">📥 원자재 엑셀(CSV) 저장</button>
             </div>
             <table class="data-table" id="rawMaterialsTable">
               <thead>
@@ -14513,6 +14531,13 @@ function sortSubDataArray() {
   });
 }
 
+function changeSubPageSize(val) {
+  subPageSize = parseInt(val, 10) || 100;
+  subCurrentPage = 1;
+  renderSubTable();
+  if (typeof renderSubPagination === 'function') renderSubPagination();
+}
+
 function renderSubTable() {
   const tbody = document.getElementById('subTableBody');
   if (!tbody) return;
@@ -14924,6 +14949,13 @@ function sortRawDataArray() {
     vb = (vb !== null && vb !== undefined) ? String(vb) : '';
     return asc ? va.localeCompare(vb) : vb.localeCompare(va);
   });
+}
+
+function changeRawPageSize(val) {
+  rawPageSize = parseInt(val, 10) || 100;
+  rawCurrentPage = 1;
+  renderRawTable();
+  if (typeof renderRawPagination === 'function') renderRawPagination();
 }
 
 function renderRawTable() {
