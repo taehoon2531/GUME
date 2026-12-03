@@ -6016,7 +6016,7 @@ canvas.custom-chart {
                     <th style="width: 140px;">거래처</th>
                     <th style="min-width: 180px;">품명</th>
                     <th style="width: 140px;">규격</th>
-                    <th style="width: 75px; text-align: right;">수량</th>
+                    <th id="syncGridQtyHeader" style="width: 85px; text-align: right;">수량</th>
                     <th style="width: 95px; text-align: right;">단가</th>
                     <th style="width: 110px; text-align: right;">공급가액</th>
                     <th>비고(사용처)</th>
@@ -6371,7 +6371,7 @@ canvas.custom-chart {
               <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">업체명</th>
               <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">품명</th>
               <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">규격</th>
-              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">수량</th>
+              <th id="cloudModalQtyHeader" style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">수량</th>
               <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">단가</th>
               <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">공급가액</th>
               <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">비고</th>
@@ -12125,8 +12125,9 @@ function parsePastedText(text) {
     // Check if line 0 is a header row (and detect ERP 18+ col header mapping dynamically)
     const lineStr = line.toLowerCase();
     if (i === 0 && (lineStr.includes('일자') || lineStr.includes('입고일') || lineStr.includes('거래처') || lineStr.includes('공급처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
-      if (cols.length >= 12 && (lineStr.includes('공급처명') || lineStr.includes('입고량') || lineStr.includes('입고수량') || lineStr.includes('입고금액'))) {
+      if (cols.length >= 12 && (lineStr.includes('공급처명') || lineStr.includes('입고량') || lineStr.includes('가입고량') || lineStr.includes('입고수량') || lineStr.includes('입고금액'))) {
         const idx = name => cols.findIndex(c => c.replace(/\s+/g, '') === name);
+        const hasPreQty = idx('가입고량') >= 0;
         erpHeaderMap = {
           date: Math.max(0, idx('입고일')),
           vendor: idx('공급처명') >= 0 ? idx('공급처명') : (cols.length - 1),
@@ -12134,9 +12135,10 @@ function parsePastedText(text) {
           material: idx('재질') >= 0 ? idx('재질') : 4,
           spec: idx('규격') >= 0 ? idx('규격') : 5,
           unit: idx('단위') >= 0 ? idx('단위') : 6,
-          qty: idx('입고량') >= 0 ? idx('입고량') : (idx('입고수량') >= 0 ? idx('입고수량') : 8),
-          price: idx('단가') >= 0 ? idx('단가') : 10,
-          amount: idx('입고금액') >= 0 ? idx('입고금액') : 11,
+          preQty: idx('가입고량'),
+          qty: idx('입고량') >= 0 ? idx('입고량') : (idx('입고수량') >= 0 ? idx('입고수량') : (hasPreQty ? idx('가입고량') : 8)),
+          price: idx('단가') >= 0 ? idx('단가') : (hasPreQty ? 11 : 10),
+          amount: idx('입고금액') >= 0 ? idx('입고금액') : (hasPreQty ? 12 : 11),
           itemCode: idx('품목') >= 0 ? idx('품목') : 2
         };
       }
@@ -12150,17 +12152,27 @@ function parsePastedText(text) {
       d = '20' + d;
     }
 
-    // Auto-detect ERP 16+ column format (부자재/원자재 엑셀 복사: 입고일,공장,품목,품목명,재질,규격,단위,발주량,입고량,미납량,단가,입고금액,...,공급처명)
+    // Auto-detect ERP 16+ column format (원자재 16열 / 부자재 18열 / 19+열)
     if (erpHeaderMap || cols.length >= 16) {
-      const m = erpHeaderMap || (cols.length >= 19
-        ? { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 7, qty: 9, price: 12, amount: 13, itemCode: 2 }
-        : { vendor: 17, item: 3, material: 4, spec: 5, unit: 6, qty: 8, price: 10, amount: 11, itemCode: 2 }
-      );
+      let m = erpHeaderMap;
+      if (!m) {
+        if (cols.length <= 17) {
+          // 원자재 16열: [입고일(0),공장(1),품목(2),품목명(3),재질(4),규격(5),단위(6),발주량(7),가입고량(8),입고량(9),미납량(10),단가(11),입고금액(12),발주순번(13),공급처(14),공급처명(15)]
+          m = { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 6, preQty: 8, qty: 9, price: 11, amount: 12, itemCode: 2 };
+        } else if (cols.length >= 19) {
+          m = { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 7, preQty: -1, qty: 9, price: 12, amount: 13, itemCode: 2 };
+        } else {
+          // 부자재 18열: [입고일(0),공장(1),품목(2),품목명(3),재질(4),규격(5),단위(6),발주량(7),입고량(8),미납량(9),단가(10),입고금액(11),...,공급처명(17)]
+          m = { vendor: 17, item: 3, material: 4, spec: 5, unit: 6, preQty: -1, qty: 8, price: 10, amount: 11, itemCode: 2 };
+        }
+      }
       const v = (cols[m.vendor] || cols[cols.length - 1] || '').trim();
       const item = (cols[m.item] || '').trim();
       const mat = (cols[m.material] || '').trim();
       const spec = (cols[m.spec] || '').trim();
-      const q = parseFloat((cols[m.qty] || '0').replace(/,/g, '')) || 0;
+      const qMain = parseFloat((cols[m.qty] || '0').replace(/,/g, '')) || 0;
+      const qPre = (m.preQty >= 0) ? (parseFloat((cols[m.preQty] || '0').replace(/,/g, '')) || 0) : 0;
+      const q = (qMain > 0) ? qMain : qPre;
       const p = parseFloat((cols[m.price] || '0').replace(/,/g, '')) || 0;
       const amt = parseFloat((cols[m.amount] || '0').replace(/,/g, '')) || Math.round(q * p);
       const itemCode = (cols[m.itemCode] || '').trim();
@@ -12414,6 +12426,8 @@ function setSyncTargetCategory(cat) {
       btn.style.borderColor = '';
     }
   });
+  const qtyTh = document.getElementById('syncGridQtyHeader');
+  if (qtyTh) qtyTh.textContent = (window._syncTargetCategory === 'rawmaterials') ? '수량(KG)' : '수량';
 }
 
 function getRowDedupKey(r, includeMaterial = false) {
@@ -12517,6 +12531,8 @@ function setCloudModalCategory(cat) {
       btn.style.color = '';
     }
   });
+  const modalQtyTh = document.getElementById('cloudModalQtyHeader');
+  if (modalQtyTh) modalQtyTh.textContent = (window._cloudModalCategory === 'rawmaterials') ? '수량(KG)' : '수량';
   renderCloudDeltaTable();
 }
 
