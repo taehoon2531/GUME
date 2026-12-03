@@ -4,6 +4,7 @@ raw_data
 scripts
 scratch
 PRD.md
+AGENTS.md
 worker.js
 wrangler.jsonc
 .gitignore
