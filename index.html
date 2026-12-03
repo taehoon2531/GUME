@@ -3673,7 +3673,7 @@ canvas.custom-chart {
 
     <div class="header-actions">
       <div class="header-date-badges" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-        <span class="badge" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">📋 소모품 최종: 2026-11-26</span>
+        <span id="headerSuppliesLastDate" class="badge" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">📋 소모품 최종: 2026-11-26</span>
         <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">🧱 부자재 최종: 2026-11-10</span>
         <span class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.73rem; font-weight:700; padding:3px 8px; border-radius:12px;">🏭 원자재 최종: 2026-11-13</span>
       </div>
@@ -5905,6 +5905,9 @@ canvas.custom-chart {
             <button class="btn btn-outline btn-sm" onclick="syncCloudSupplies(true)" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-weight: 700;" title="Cloudflare D1 클라우드 DB에서 최신 추가 데이터 불러오기">
               ☁️ 클라우드 새로고침
             </button>
+            <button class="btn btn-outline btn-sm" onclick="openCloudDeltaModal()" style="background: #f0fdf4; color: #166534; border-color: #86efac; font-weight: 700;" title="클라우드 DB에 저장된 추가 내역 조회 및 잘못 올린 건 개별 삭제">
+              📋 클라우드 내역 관리 (<span id="cloudDeltaBtnCount">0</span>)
+            </button>
             <button class="btn btn-outline btn-sm" onclick="configureCloudAdminPin()" title="클라우드 DB 저장/삭제용 관리자 비밀번호(ADMIN_PIN) 입력 및 변경">
               🔑 관리자 PIN
             </button>
@@ -6304,6 +6307,53 @@ canvas.custom-chart {
       <div style="padding: 12px 20px; border-top: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; background: var(--bg-secondary); font-size: 0.8rem; color: var(--text-muted);">
         <span>💡 파일 보관 폴더: <code>바탕화면 &gt; 소모품 대시보드 &gt; 통장사본</code></span>
         <button class="btn btn-sm btn-outline" onclick="closeAllBankDocsModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- CLOUD D1 DELTA MANAGEMENT MODAL (클라우드 DB 내역 확인/삭제) -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="cloudDeltaModal" style="z-index: 490 !important;">
+    <div class="modal-card" style="max-width: 1050px; max-height: 90vh;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding: 14px 20px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 1.3rem;">☁️</span>
+          <div>
+            <h3 style="margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--text-primary);">클라우드 SQLite DB 저장 내역 관리 (<span id="cloudDeltaModalCount">0</span>건)</h3>
+            <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted);">웹/모바일에서 직접 추가한 데이터를 확인하고, 잘못 등록된 행을 개별 삭제할 수 있습니다.</p>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeCloudDeltaModal()" style="font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border: none; background: none;">✕</button>
+      </div>
+      <div style="padding: 12px 20px; border-bottom: 1px solid var(--card-border); display: flex; gap: 8px; background: var(--bg-secondary); align-items: center; flex-wrap: wrap;">
+        <input type="text" id="cloudDeltaSearchInput" placeholder="🔍 날짜, 거래처, 품명, 규격, 비고 검색..." style="flex: 1; min-width: 220px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--slate-300); font-size: 0.85rem;" oninput="renderCloudDeltaTable()">
+        <button class="btn btn-sm btn-outline" onclick="refreshCloudDeltaModal()" style="font-weight: 600;">🔄 새로고침</button>
+        <button class="btn btn-sm btn-outline" onclick="clearAllCloudDeltaRows()" style="color: var(--danger); border-color: #fca5a5; font-weight: 600;">🗑️ 전체 비우기</button>
+      </div>
+      <div class="modal-body" style="padding: 0; max-height: 58vh; overflow-y: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
+          <thead style="position: sticky; top: 0; background: var(--bg-secondary); z-index: 2;">
+            <tr>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: center;">입고일</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">업체명</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">품명</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">규격</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">수량</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">단가</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right;">공급가액</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: left;">비고</th>
+              <th style="padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: center;">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="cloudDeltaTableBody">
+            <tr><td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding: 10px 20px; border-top: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; background: var(--bg-secondary); font-size: 0.78rem; color: var(--text-muted);">
+        <span>🔒 삭제 시 관리자 PIN 인증이 필요합니다. (기존 <code>data.js</code> 원본은 안전하게 유지됩니다)</span>
+        <button class="btn btn-sm btn-outline" onclick="closeCloudDeltaModal()">닫기</button>
       </div>
     </div>
   </div>
@@ -12236,6 +12286,165 @@ function updateLiveCountBadges() {
   if (headerTotal) headerTotal.textContent = `${formatNumber(total)}건 로드됨`;
   const catBtn = document.getElementById('btnCatConsumable');
   if (catBtn) catBtn.textContent = `📋 소모품 (${formatNumber(total)}건)`;
+  const cloudBtnCount = document.getElementById('cloudDeltaBtnCount');
+  if (cloudBtnCount) cloudBtnCount.textContent = formatNumber((window._cloudDeltaRows || []).length);
+
+  if (allData && allData.length > 0) {
+    let maxD = '2026-11-26';
+    const limit = Math.min(allData.length, 600);
+    for (let i = 0; i < limit; i++) {
+      const d = allData[i] && allData[i][0];
+      if (d && d > maxD) maxD = d;
+    }
+    const lastBadge = document.getElementById('headerSuppliesLastDate');
+    if (lastBadge) lastBadge.textContent = `📋 소모품 최종: ${maxD}`;
+  }
+}
+
+async function openCloudDeltaModal() {
+  const modal = document.getElementById('cloudDeltaModal');
+  if (modal) modal.classList.add('show');
+  await refreshCloudDeltaModal();
+}
+
+function closeCloudDeltaModal() {
+  const modal = document.getElementById('cloudDeltaModal');
+  if (modal) modal.classList.remove('show');
+}
+
+async function refreshCloudDeltaModal() {
+  const tbody = document.getElementById('cloudDeltaTableBody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">☁️ 클라우드 DB에서 내역을 불러오는 중입니다...</td></tr>';
+  await syncCloudSupplies(false);
+  renderCloudDeltaTable();
+}
+
+function renderCloudDeltaTable() {
+  const tbody = document.getElementById('cloudDeltaTableBody');
+  const countEl = document.getElementById('cloudDeltaModalCount');
+  const q = (document.getElementById('cloudDeltaSearchInput')?.value || '').toLowerCase().trim();
+  const rows = window._cloudDeltaRows || [];
+
+  const filtered = q
+    ? rows.filter(r =>
+        String(r[0] || '').toLowerCase().includes(q) ||
+        String(r[1] || '').toLowerCase().includes(q) ||
+        String(r[2] || '').toLowerCase().includes(q) ||
+        String(r[3] || '').toLowerCase().includes(q) ||
+        String(r[7] || '').toLowerCase().includes(q)
+      )
+    : rows;
+
+  if (countEl) countEl.textContent = formatNumber(rows.length);
+  if (!tbody) return;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">${rows.length === 0 ? '클라우드 DB에 추가된 내역이 없습니다.' : '검색 결과가 없습니다.'}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => {
+    const rowId = r[8];
+    return `
+      <tr style="border-bottom: 1px solid var(--card-border);">
+        <td style="padding: 7px 10px; text-align: center; white-space: nowrap;">${escapeHtml(String(r[0] || ''))}</td>
+        <td style="padding: 7px 10px; font-weight: 600;">${escapeHtml(String(r[1] || ''))}</td>
+        <td style="padding: 7px 10px;">${escapeHtml(String(r[2] || ''))}</td>
+        <td style="padding: 7px 10px; color: var(--text-secondary);">${escapeHtml(String(r[3] || ''))}</td>
+        <td style="padding: 7px 10px; text-align: right;">${formatNumber(Number(r[4]) || 0)}</td>
+        <td style="padding: 7px 10px; text-align: right;">${formatNumber(Number(r[5]) || 0)}</td>
+        <td style="padding: 7px 10px; text-align: right; font-weight: 700;">${formatNumber(Number(r[6]) || 0)}</td>
+        <td style="padding: 7px 10px; color: var(--text-muted);">${escapeHtml(String(r[7] || ''))}</td>
+        <td style="padding: 7px 10px; text-align: center;">
+          <button class="btn btn-sm btn-outline" onclick="deleteCloudDeltaRow(${Number(rowId)})" style="color: var(--danger); border-color: #fca5a5; padding: 2px 8px; font-size: 0.75rem;">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function ensureAdminPinPrompt() {
+  let pin = getSavedAdminPin();
+  if (!pin) {
+    const input = prompt('🔒 관리자 비밀번호(ADMIN_PIN)를 입력하세요.\n(최초 1회 입력 후 이 기기에 기억됩니다.)');
+    if (input === null || !input.trim()) return '';
+    pin = input.trim();
+    setSavedAdminPin(pin);
+  }
+  return pin;
+}
+
+async function deleteCloudDeltaRow(rowId) {
+  const row = (window._cloudDeltaRows || []).find(r => Number(r[8]) === Number(rowId));
+  const desc = row ? `\n[${row[0]} | ${row[1]} | ${row[2]}]` : '';
+  if (!confirm(`이 내역을 클라우드 DB에서 삭제하시겠습니까?${desc}`)) return;
+
+  const pin = await ensureAdminPinPrompt();
+  if (!pin) return;
+
+  try {
+    const res = await fetch(getCloudApiUrl(`/api/supplies?id=${encodeURIComponent(rowId)}`), {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': pin
+      },
+      body: JSON.stringify({ id: rowId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setSavedAdminPin('');
+      alert(`⚠️ ${data.message || '관리자 비밀번호가 올바르지 않습니다.'}`);
+      return;
+    }
+    if (!res.ok || !data.ok) {
+      alert(`⚠️ 삭제 실패: ${data.message || '오류가 발생했습니다.'}`);
+      return;
+    }
+    await syncCloudSupplies(false);
+    renderCloudDeltaTable();
+    showToast('🗑️ 클라우드 DB에서 해당 내역이 삭제되었습니다.', 'success');
+  } catch (err) {
+    alert('⚠️ 클라우드 서버 연결 실패');
+  }
+}
+
+async function clearAllCloudDeltaRows() {
+  const total = (window._cloudDeltaRows || []).length;
+  if (total === 0) {
+    showToast('비울 클라우드 데이터가 없습니다.', 'info');
+    return;
+  }
+  if (!confirm(`⚠️ 주의: 클라우드 DB에 저장된 추가 데이터 ${formatNumber(total)}건을 모두 삭제하시겠습니까?\n(기존 data.js 원본 데이터는 유지됩니다)`)) return;
+
+  const pin = await ensureAdminPinPrompt();
+  if (!pin) return;
+
+  try {
+    const res = await fetch(getCloudApiUrl('/api/supplies'), {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': pin
+      },
+      body: JSON.stringify({ clearAll: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setSavedAdminPin('');
+      alert(`⚠️ ${data.message || '관리자 비밀번호가 올바르지 않습니다.'}`);
+      return;
+    }
+    if (!res.ok || !data.ok) {
+      alert(`⚠️ 전체 삭제 실패: ${data.message || '오류가 발생했습니다.'}`);
+      return;
+    }
+    await syncCloudSupplies(false);
+    renderCloudDeltaTable();
+    showToast(`🗑️ 클라우드 DB ${formatNumber(data.deleted || total)}건이 모두 삭제되었습니다.`, 'success');
+  } catch (err) {
+    alert('⚠️ 클라우드 서버 연결 실패');
+  }
 }
 
 function getCloudApiUrl(path) {
