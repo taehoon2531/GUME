@@ -12795,24 +12795,28 @@ async function pushRowsToCloudDB(rows, category = 'consumables') {
     setSavedAdminPin(pin);
   }
 
-  const res = await fetch(getCloudApiUrl('/api/supplies'), {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Pin': pin
-    },
-    body: JSON.stringify({ category, rows })
-  });
+  try {
+    const res = await fetch(getCloudApiUrl('/api/supplies'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': pin
+      },
+      body: JSON.stringify({ category, rows })
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401) {
-    setSavedAdminPin('');
-    return { ok: false, error: 'INVALID_PIN', message: data.message || '관리자 비밀번호가 올바르지 않습니다.' };
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      setSavedAdminPin('');
+      return { ok: false, error: 'INVALID_PIN', message: data.message || '관리자 비밀번호가 올바르지 않습니다.' };
+    }
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'SERVER_ERROR', message: data.message || `클라우드 저장 실패 (HTTP ${res.status})` };
+    }
+    return { ok: true, inserted: data.inserted || 0, duplicatesSkipped: data.duplicatesSkipped || 0 };
+  } catch (err) {
+    return { ok: false, error: 'NETWORK_ERROR', message: `서버 연결 오류: ${err && err.message ? err.message : '네트워크를 확인해 주세요.'}` };
   }
-  if (!res.ok || !data.ok) {
-    return { ok: false, error: data.error || 'SERVER_ERROR', message: data.message || '클라우드 저장 실패' };
-  }
-  return { ok: true, inserted: data.inserted || 0, duplicatesSkipped: data.duplicatesSkipped || 0 };
 }
 
 async function applyPastedData(mode) {
@@ -12863,6 +12867,7 @@ async function applyPastedData(mode) {
     if (!confirm(msg)) return;
 
     if (isWebMode) {
+      showToast(`⏳ [${catNameKo}] 클라우드 DB에 ${formatNumber(uniqueRows.length)}건 저장 중...`, 'info');
       const cloudRes = await pushRowsToCloudDB(uniqueRows, targetCat);
       if (cloudRes.cancelled) {
         showToast('저장이 취소되었습니다.', 'info');
