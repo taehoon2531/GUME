@@ -12715,16 +12715,19 @@ function getCloudApiUrl(path) {
 }
 
 function mergeCategoryDelta(baseData, cloudRows, colCount, includeMaterial) {
-  const seen = new Set();
+  const baseRemaining = new Map();
   for (let i = 0; i < baseData.length; i++) {
-    seen.add(getRowDedupKey(baseData[i], includeMaterial));
+    const k = getRowDedupKey(baseData[i], includeMaterial);
+    baseRemaining.set(k, (baseRemaining.get(k) || 0) + 1);
   }
   const newFromCloud = [];
   for (let i = 0; i < cloudRows.length; i++) {
     const r = cloudRows[i].slice(0, colCount);
     const k = getRowDedupKey(r, includeMaterial);
-    if (!seen.has(k)) {
-      seen.add(k);
+    const rem = baseRemaining.get(k) || 0;
+    if (rem > 0) {
+      baseRemaining.set(k, rem - 1);
+    } else {
       newFromCloud.push(r);
     }
   }
@@ -12870,16 +12873,23 @@ async function applyPastedData(mode) {
     : (targetCat === 'rawmaterials' ? (typeof rawData !== 'undefined' ? rawData : []) : allData);
   
   if (mode === 'append') {
-    const existingKeys = new Set();
-    for (let i = 0; i < targetArr.length; i++) existingKeys.add(getRowDedupKey(targetArr[i], isMat));
+    // 건수 비교(Multiplicity) 방식:
+    // - 기존 DB에 이미 들어있는 개수만큼은 중복으로 제외하고,
+    // - 같은 날 동일 품목을 2건 이상 별도 거래한 경우(예: 1일 2회 청구)는 개수 차이만큼 정확히 보존!
+    const existingRemaining = new Map();
+    for (let i = 0; i < targetArr.length; i++) {
+      const k = getRowDedupKey(targetArr[i], isMat);
+      existingRemaining.set(k, (existingRemaining.get(k) || 0) + 1);
+    }
     const uniqueRows = [];
     let localDupCount = 0;
     for (let i = 0; i < validRows.length; i++) {
       const k = getRowDedupKey(validRows[i], isMat);
-      if (existingKeys.has(k)) {
+      const rem = existingRemaining.get(k) || 0;
+      if (rem > 0) {
+        existingRemaining.set(k, rem - 1);
         localDupCount++;
       } else {
-        existingKeys.add(k);
         uniqueRows.push(isMat ? (validRows[i].length >= 9 ? validRows[i] : [...validRows[i], '']) : validRows[i].slice(0, 8));
       }
     }

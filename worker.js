@@ -21,12 +21,9 @@ async function ensureSchema(db) {
         unit_price REAL NOT NULL DEFAULT 0,
         amount REAL NOT NULL DEFAULT 0,
         remark TEXT NOT NULL DEFAULT '',
+        seq INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL DEFAULT (datetime('now', '+9 hours'))
       )
-    `),
-    db.prepare(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_supplies_delta_unique
-      ON supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark)
     `),
     db.prepare(`
       CREATE TABLE IF NOT EXISTS material_delta (
@@ -41,14 +38,29 @@ async function ensureSchema(db) {
         amount REAL NOT NULL DEFAULT 0,
         remark TEXT NOT NULL DEFAULT '',
         material TEXT NOT NULL DEFAULT '',
+        seq INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL DEFAULT (datetime('now', '+9 hours'))
       )
-    `),
-    db.prepare(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_material_delta_unique
-      ON material_delta (category, date, vendor, item, spec, qty, unit_price, amount, remark, material)
     `)
   ]);
+
+  // Migrate existing tables to add seq column & replace old unique index if needed
+  try { await db.prepare('ALTER TABLE supplies_delta ADD COLUMN seq INTEGER NOT NULL DEFAULT 1').run(); } catch {}
+  try { await db.prepare('ALTER TABLE material_delta ADD COLUMN seq INTEGER NOT NULL DEFAULT 1').run(); } catch {}
+  try { await db.prepare('DROP INDEX IF EXISTS idx_supplies_delta_unique').run(); } catch {}
+  try { await db.prepare('DROP INDEX IF EXISTS idx_material_delta_unique').run(); } catch {}
+
+  await db.batch([
+    db.prepare(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_supplies_delta_unique_seq
+      ON supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark, seq)
+    `),
+    db.prepare(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_material_delta_unique_seq
+      ON material_delta (category, date, vendor, item, spec, qty, unit_price, amount, remark, material, seq)
+    `)
+  ]);
+
   schemaEnsured = true;
 }
 
@@ -211,24 +223,50 @@ export default {
 
           let inserted = 0;
           if (!isMaterial) {
+            const existingRes = await env.DB.prepare(
+              'SELECT date, vendor, item, spec, qty, unit_price, amount, remark, MAX(seq) AS max_seq FROM supplies_delta GROUP BY date, vendor, item, spec, qty, unit_price, amount, remark'
+            ).all();
+            const seqMap = new Map();
+            for (const er of (existingRes.results || [])) {
+              const k = `${er.date}|${er.vendor}|${er.item}|${er.spec}|${er.qty}|${er.unit_price}|${er.amount}|${er.remark}`;
+              seqMap.set(k, Number(er.max_seq || 1));
+            }
             const stmt = env.DB.prepare(`
-              INSERT OR IGNORE INTO supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              INSERT OR IGNORE INTO supplies_delta (date, vendor, item, spec, qty, unit_price, amount, remark, seq)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             `);
             for (let i = 0; i < normalized.length; i += 100) {
               const chunk = normalized.slice(i, i + 100);
-              const batchStmts = chunk.map(r => stmt.bind(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]));
+              const batchStmts = chunk.map(r => {
+                const k = `${r[0]}|${r[1]}|${r[2]}|${r[3]}|${r[4]}|${r[5]}|${r[6]}|${r[7]}`;
+                const nextSeq = (seqMap.get(k) || 0) + 1;
+                seqMap.set(k, nextSeq);
+                return stmt.bind(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], nextSeq);
+              });
               const res = await env.DB.batch(batchStmts);
               for (const r of res) inserted += Number(r.meta?.changes || 0);
             }
           } else {
+            const existingRes = await env.DB.prepare(
+              'SELECT date, vendor, item, spec, qty, unit_price, amount, remark, material, MAX(seq) AS max_seq FROM material_delta WHERE category = ? GROUP BY date, vendor, item, spec, qty, unit_price, amount, remark, material'
+            ).bind(category).all();
+            const seqMap = new Map();
+            for (const er of (existingRes.results || [])) {
+              const k = `${er.date}|${er.vendor}|${er.item}|${er.spec}|${er.qty}|${er.unit_price}|${er.amount}|${er.remark}|${er.material || ''}`;
+              seqMap.set(k, Number(er.max_seq || 1));
+            }
             const stmt = env.DB.prepare(`
-              INSERT OR IGNORE INTO material_delta (category, date, vendor, item, spec, qty, unit_price, amount, remark, material)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              INSERT OR IGNORE INTO material_delta (category, date, vendor, item, spec, qty, unit_price, amount, remark, material, seq)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `);
             for (let i = 0; i < normalized.length; i += 100) {
               const chunk = normalized.slice(i, i + 100);
-              const batchStmts = chunk.map(r => stmt.bind(category, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]));
+              const batchStmts = chunk.map(r => {
+                const k = `${r[0]}|${r[1]}|${r[2]}|${r[3]}|${r[4]}|${r[5]}|${r[6]}|${r[7]}|${r[8]}`;
+                const nextSeq = (seqMap.get(k) || 0) + 1;
+                seqMap.set(k, nextSeq);
+                return stmt.bind(category, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], nextSeq);
+              });
               const res = await env.DB.batch(batchStmts);
               for (const r of res) inserted += Number(r.meta?.changes || 0);
             }
