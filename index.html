@@ -11218,6 +11218,13 @@ function loadClosingReportNote() {
   }
 }
 
+function formatClosingItemAndSpec(name, spec) {
+  const n = (name || '').trim();
+  const s = (spec || '').trim();
+  if (!s) return n;
+  return s.startsWith('■') ? `${n} ${s}` : `${n} ■ ${s}`;
+}
+
 function renderPrintableReport() {
   loadClosingReportNote();
   document.getElementById('reportVendorName').textContent = currentClosingVendor || '전체 거래처';
@@ -11287,8 +11294,7 @@ function renderPrintableReport() {
   } else {
     reportItems.forEach(r => {
       const tr = document.createElement('tr');
-      const spec = r[3] ? ` ${r[3]}` : '';
-      const itemAndSpec = `${r[2] || ''}${spec}`;
+      const itemAndSpec = formatClosingItemAndSpec(r[2], r[3]);
       tr.innerHTML = `
         <td class="text-center">${r[0] || ''}</td>
         <td class="text-center">${itemAndSpec}</td>
@@ -13303,7 +13309,7 @@ function getCurrentReportItems6Col() {
 
   if (customReportData[cacheKey] && Array.isArray(customReportData[cacheKey])) {
     customReportData[cacheKey].forEach(row => {
-      const itemSpec = row[3] ? `${row[2]} ■ ${row[3]}` : (row[2] || '');
+      const itemSpec = formatClosingItemAndSpec(row[2], row[3]);
       reportItems.push([row[0] || '', itemSpec, row[4] || 0, row[5] || 0, row[6] || 0, row[7] || '']);
     });
   } else {
@@ -13311,7 +13317,7 @@ function getCurrentReportItems6Col() {
       const row = allData[i];
       if (row[0] && row[0].substring(0, 7) === ym) {
         if (!v || row[1] === v) {
-          const itemSpec = row[3] ? `${row[2]} ■ ${row[3]}` : (row[2] || '');
+          const itemSpec = formatClosingItemAndSpec(row[2], row[3]);
           reportItems.push([row[0], itemSpec, row[4] || 0, row[5] || 0, row[6] || 0, row[7] || '']);
         }
       }
