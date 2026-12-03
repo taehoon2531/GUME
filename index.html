@@ -3928,8 +3928,8 @@ canvas.custom-chart {
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
               <div style="font-size: 0.95rem; font-weight: 800; color: #2563eb; display: flex; align-items: center; gap: 6px;">
                 <span>📋 소모품 4열 멀티 검색</span>
-                <span class="badge" style="background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe; font-size:0.75rem;">ERP 46,048건</span>
-                <span class="badge" style="background:#eff6ff; color:#2563eb; border:1px solid #dbeafe; font-size:0.72rem;">마지막 입고: 2026-11-26</span>
+                <span id="suppliesCountBadge" class="badge" style="background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe; font-size:0.75rem;">ERP 46,048건</span>
+                <span id="suppliesLastDateBadge" class="badge" style="background:#eff6ff; color:#2563eb; border:1px solid #dbeafe; font-size:0.72rem;">마지막 입고: 2026-11-26</span>
               </div>
               <button class="btn btn-sm btn-outline" onclick="resetAllFilters()">🔄 필터 초기화</button>
             </div>
@@ -4085,8 +4085,8 @@ canvas.custom-chart {
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
               <div style="font-size: 0.95rem; font-weight: 800; color: #b45309; display: flex; align-items: center; gap: 6px;">
                 <span>🧱 부자재 4열 멀티 검색</span>
-                <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.75rem;">ERP 44,185건</span>
-                <span class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.72rem;">마지막 입고: 2026-11-10</span>
+                <span id="subCountBadge" class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.75rem;">ERP 44,185건</span>
+                <span id="subLastDateBadge" class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.72rem;">마지막 입고: 2026-11-10</span>
               </div>
               <button class="btn btn-sm btn-outline" onclick="resetSubFilters()">🔄 필터 초기화</button>
             </div>
@@ -4202,8 +4202,8 @@ canvas.custom-chart {
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
               <div style="font-size: 0.95rem; font-weight: 800; color: #047857; display: flex; align-items: center; gap: 6px;">
                 <span>🏭 원자재 4열 멀티 검색</span>
-                <span class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.75rem;">ERP 33,115건 (2,448억)</span>
-                <span class="badge" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; font-size:0.72rem;">마지막 입고: 2026-11-13</span>
+                <span id="rawCountBadge" class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.75rem;">ERP 33,115건 (2,448억)</span>
+                <span id="rawLastDateBadge" class="badge" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; font-size:0.72rem;">마지막 입고: 2026-11-13</span>
               </div>
               <button class="btn btn-sm btn-outline" onclick="resetRawFilters()">🔄 필터 초기화</button>
             </div>
@@ -8426,7 +8426,34 @@ function selectVendor(vendor) {
   applyFilters();
 }
 
+function updateCategorySearchBadges(type, rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  let maxDate = '';
+  let totalAmt = 0;
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    if (!r) continue;
+    const d = r[0] || '';
+    if (d && d > maxDate) maxDate = d;
+    if (type === 'raw') totalAmt += (parseFloat(r[6]) || 0);
+  }
+  const countEl = document.getElementById(`${type}CountBadge`);
+  const dateEl = document.getElementById(`${type}LastDateBadge`);
+  if (countEl) {
+    if (type === 'raw') {
+      const eok = Math.round(totalAmt / 100000000);
+      countEl.textContent = `ERP ${formatNumber(list.length)}건 (${formatNumber(eok)}억)`;
+    } else {
+      countEl.textContent = `ERP ${formatNumber(list.length)}건`;
+    }
+  }
+  if (dateEl) {
+    dateEl.textContent = `마지막 입고: ${maxDate || '-'}`;
+  }
+}
+
 function applyFilters() {
+  updateCategorySearchBadges('supplies', allData);
   const vInput = (document.getElementById('suppliesSearchVendor') ? document.getElementById('suppliesSearchVendor').value.trim().toLowerCase() : '');
   const itemInput = (document.getElementById('suppliesSearchItem') ? document.getElementById('suppliesSearchItem').value.trim().toLowerCase() : '');
   const specInput = (document.getElementById('suppliesSearchSpec') ? document.getElementById('suppliesSearchSpec').value.trim().toLowerCase() : '');
@@ -14721,6 +14748,7 @@ function resetSubFilters() {
 }
 
 function applySubFilters() {
+  updateCategorySearchBadges('sub', subData);
   const vInput = (document.getElementById('subSearchVendor') ? document.getElementById('subSearchVendor').value.trim().toLowerCase() : '');
   const itemInput = (document.getElementById('subSearchItem') ? document.getElementById('subSearchItem').value.trim().toLowerCase() : '');
   const matInput = (document.getElementById('subSearchMaterial') ? document.getElementById('subSearchMaterial').value.trim().toLowerCase() : '');
@@ -15145,6 +15173,7 @@ function resetRawFilters() {
 }
 
 function applyRawFilters() {
+  updateCategorySearchBadges('raw', rawData);
   const vInput = (document.getElementById('rawSearchVendor') ? document.getElementById('rawSearchVendor').value.trim().toLowerCase() : '');
   const itemInput = (document.getElementById('rawSearchItem') ? document.getElementById('rawSearchItem').value.trim().toLowerCase() : '');
   const matInput = (document.getElementById('rawSearchMaterial') ? document.getElementById('rawSearchMaterial').value.trim().toLowerCase() : '');
