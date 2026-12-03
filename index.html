@@ -1887,7 +1887,7 @@ canvas.custom-chart {
   background: #f0f0f0;
   font-weight: 700;
   color: #1e293b;
-  height: 20px;
+  height: 24px;
 }
 
 [data-theme="dark"] .approval-table th {
@@ -1896,7 +1896,7 @@ canvas.custom-chart {
 }
 
 .approval-stamp-row td {
-  height: 45px !important;
+  height: 58px !important;
   vertical-align: middle;
   background: #ffffff;
 }
@@ -2404,7 +2404,7 @@ canvas.custom-chart {
 
   .report-paper.is-single-page .report-content-body {
     width: 100% !important;
-    margin-bottom: 16mm !important;
+    margin-bottom: 24mm !important;
   }
 
   .report-paper.is-single-page .report-print-spacer {
@@ -2589,14 +2589,14 @@ canvas.custom-chart {
     background: #f0f0f0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    height: 13px !important;
-    padding: 0 2px !important;
-    font-size: 6.8pt !important;
+    height: 22px !important;
+    padding: 2px 4px !important;
+    font-size: 8.5pt !important;
     box-sizing: border-box !important;
   }
 
   .approval-stamp-row td {
-    height: 28px !important;
+    height: 58px !important;
   }
 
   .approval-stamp-row td.slash-cell {
@@ -4726,6 +4726,7 @@ canvas.custom-chart {
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button class="btn btn-outline" id="btnVendorBankDoc" onclick="openCurrentVendorBankDoc()" style="display: none; background: #f0fdf4; color: #15803d; border-color: #86efac; font-weight: 700;">📄 통장사본 보기/인쇄</button>
               <button class="btn btn-outline" id="btnEditClosingReport" onclick="openReportEditModal()" style="color: var(--primary); border-color: var(--primary); font-weight: 700;">✏️ 명세서 내역 수정 / 엑셀 보기</button>
+              <button class="btn btn-outline" onclick="copyReportTableForExcel()" title="6열(입고일자, 품명 및 규격, 수량, 단가, 공급가액, 비고) 그대로 엑셀에 붙여넣기용 복사">📋 엑셀용 표 복사</button>
               <button class="btn btn-outline" onclick="exportReportToCSV()">📥 명세서 엑셀 저장</button>
               <button class="btn btn-primary" onclick="printReport()">🖨️ 인쇄하기 / PDF 다운로드</button>
             </div>
@@ -4789,21 +4790,21 @@ canvas.custom-chart {
                   <textarea id="reportBottomMemoInput" class="report-bottom-memo-textarea" rows="3" placeholder="메모를 자유롭게 입력하세요 (자동 저장 · 인쇄 반영)" oninput="autoResizeClosingMemo(this); saveClosingReportNote();"></textarea>
                 </div>
 
-                <!-- Right Approval Box (담당 | 팀장 | 부서장 | 이사(/) | 대표이사) - 원본 컴팩트 규격 -->
+                <!-- Right Approval Box (담당 | 팀장 | 부서장 | 이사(/) | 대표이사) - 도장 날인용 확대 규격 -->
                 <table class="approval-table" style="width: auto !important; margin: 0 0 0 auto; flex-shrink: 0;">
                   <tr>
-                    <th rowspan="2" class="approval-header-side" style="width: 22px; vertical-align: middle; background: #f0f0f0; font-weight: 800; font-size: 7.5pt; padding: 2px;">결<br><br>재</th>
-                    <th style="width: 48px; font-size: 8pt; padding: 2px 4px;">담 당</th>
-                    <th style="width: 48px; font-size: 8pt; padding: 2px 4px;">팀 장</th>
-                    <th style="width: 48px; font-size: 8pt; padding: 2px 4px;">부서장</th>
-                    <th style="width: 48px; font-size: 8pt; padding: 2px 4px;">이 사</th>
-                    <th style="width: 56px; font-size: 8pt; padding: 2px 4px;">대표이사</th>
+                    <th rowspan="2" class="approval-header-side" style="width: 26px; vertical-align: middle; background: #f0f0f0; font-weight: 800; font-size: 8.5pt; padding: 3px;">결<br><br>재</th>
+                    <th style="width: 68px; font-size: 8.5pt; padding: 3px 4px;">담 당</th>
+                    <th style="width: 68px; font-size: 8.5pt; padding: 3px 4px;">팀 장</th>
+                    <th style="width: 68px; font-size: 8.5pt; padding: 3px 4px;">부서장</th>
+                    <th style="width: 68px; font-size: 8.5pt; padding: 3px 4px;">이 사</th>
+                    <th style="width: 74px; font-size: 8.5pt; padding: 3px 4px;">대표이사</th>
                   </tr>
                   <tr class="approval-stamp-row">
                     <td></td>
                     <td></td>
                     <td></td>
-                    <td class="slash-cell" title="결재 생략 (사선)" style="position: relative; padding: 0; width: 48px; height: 45px; background-color: #fafafa;">
+                    <td class="slash-cell" title="결재 생략 (사선)" style="position: relative; padding: 0; width: 68px; height: 58px; background-color: #fafafa;">
                       <!-- Diagonal Slash (/) -->
                       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block;">
                         <line x1="0" y1="100" x2="100" y2="0" stroke="#333333" stroke-width="1.8" />
@@ -13294,7 +13295,7 @@ function exportItemHistoryToCSV() {
   showToast('품목 이력 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
-function exportReportToCSV() {
+function getCurrentReportItems6Col() {
   const ym = currentClosingMonth;
   const v = currentClosingVendor;
   const cacheKey = `${ym}|${v || 'ALL'}`;
@@ -13302,7 +13303,7 @@ function exportReportToCSV() {
 
   if (customReportData[cacheKey] && Array.isArray(customReportData[cacheKey])) {
     customReportData[cacheKey].forEach(row => {
-      const itemSpec = row[3] ? `${row[2]} ${row[3]}` : (row[2] || '');
+      const itemSpec = row[3] ? `${row[2]} ■ ${row[3]}` : (row[2] || '');
       reportItems.push([row[0] || '', itemSpec, row[4] || 0, row[5] || 0, row[6] || 0, row[7] || '']);
     });
   } else {
@@ -13310,12 +13311,39 @@ function exportReportToCSV() {
       const row = allData[i];
       if (row[0] && row[0].substring(0, 7) === ym) {
         if (!v || row[1] === v) {
-          const itemSpec = row[3] ? `${row[2]} ${row[3]}` : row[2];
-          reportItems.push([row[0], itemSpec, row[4], row[5], row[6], row[7] || '']);
+          const itemSpec = row[3] ? `${row[2]} ■ ${row[3]}` : (row[2] || '');
+          reportItems.push([row[0], itemSpec, row[4] || 0, row[5] || 0, row[6] || 0, row[7] || '']);
         }
       }
     }
+    reportItems.sort((a, b) => (a[0] || '').localeCompare(b[0] || ''));
   }
+  return reportItems;
+}
+
+function copyReportTableForExcel() {
+  const reportItems = getCurrentReportItems6Col();
+  if (reportItems.length === 0) {
+    showToast('복사할 명세서 내역이 없습니다.', 'warning');
+    return;
+  }
+  const lines = reportItems.map(r => r.map(c => String(c ?? '').replace(/[\t\r\n]/g, ' ')).join('\t'));
+  const tsv = lines.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(tsv).then(() => {
+      showToast(`📋 ${formatNumber(reportItems.length)}행 × 6열(입고일자~비고)이 복사되었습니다. 엑셀에 Ctrl+V 하세요!`, 'success');
+    }).catch(() => {
+      prompt('아래 내용을 복사(Ctrl+C)하여 엑셀에 붙여넣으세요:', tsv);
+    });
+  } else {
+    prompt('아래 내용을 복사(Ctrl+C)하여 엑셀에 붙여넣으세요:', tsv);
+  }
+}
+
+function exportReportToCSV() {
+  const ym = currentClosingMonth;
+  const v = currentClosingVendor;
+  const reportItems = getCurrentReportItems6Col();
   const headers = ['입고일자', '품명 및 규격', '수량', '단가', '공급가액', '비고'];
   exportToCSV(headers, reportItems, `거래처별_자재_구매현황_${ym}_${v || '전체'}.csv`);
   showToast('거래처별 자재 구매현황 CSV 파일이 다운로드되었습니다.', 'success');
