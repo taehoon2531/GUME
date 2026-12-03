@@ -12136,6 +12136,7 @@ function parsePastedText(text) {
           spec: idx('규격') >= 0 ? idx('규격') : 5,
           unit: idx('단위') >= 0 ? idx('단위') : 6,
           preQty: idx('가입고량'),
+          orderQty: idx('발주량') >= 0 ? idx('발주량') : (idx('발주수량') >= 0 ? idx('발주수량') : 7),
           qty: idx('입고량') >= 0 ? idx('입고량') : (idx('입고수량') >= 0 ? idx('입고수량') : (hasPreQty ? idx('가입고량') : 8)),
           price: idx('단가') >= 0 ? idx('단가') : (hasPreQty ? 11 : 10),
           amount: idx('입고금액') >= 0 ? idx('입고금액') : (hasPreQty ? 12 : 11),
@@ -12158,12 +12159,12 @@ function parsePastedText(text) {
       if (!m) {
         if (cols.length <= 17) {
           // 원자재 16열: [입고일(0),공장(1),품목(2),품목명(3),재질(4),규격(5),단위(6),발주량(7),가입고량(8),입고량(9),미납량(10),단가(11),입고금액(12),발주순번(13),공급처(14),공급처명(15)]
-          m = { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 6, preQty: 8, qty: 9, price: 11, amount: 12, itemCode: 2 };
+          m = { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 6, orderQty: 7, preQty: 8, qty: 9, price: 11, amount: 12, itemCode: 2 };
         } else if (cols.length >= 19) {
-          m = { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 7, preQty: -1, qty: 9, price: 12, amount: 13, itemCode: 2 };
+          m = { vendor: cols.length - 1, item: 3, material: 4, spec: 5, unit: 7, orderQty: 8, preQty: -1, qty: 9, price: 12, amount: 13, itemCode: 2 };
         } else {
           // 부자재 18열: [입고일(0),공장(1),품목(2),품목명(3),재질(4),규격(5),단위(6),발주량(7),입고량(8),미납량(9),단가(10),입고금액(11),...,공급처명(17)]
-          m = { vendor: 17, item: 3, material: 4, spec: 5, unit: 6, preQty: -1, qty: 8, price: 10, amount: 11, itemCode: 2 };
+          m = { vendor: 17, item: 3, material: 4, spec: 5, unit: 6, orderQty: 7, preQty: -1, qty: 8, price: 10, amount: 11, itemCode: 2 };
         }
       }
       const v = (cols[m.vendor] || cols[cols.length - 1] || '').trim();
@@ -12172,7 +12173,9 @@ function parsePastedText(text) {
       const spec = (cols[m.spec] || '').trim();
       const qMain = parseFloat((cols[m.qty] || '0').replace(/,/g, '')) || 0;
       const qPre = (m.preQty >= 0) ? (parseFloat((cols[m.preQty] || '0').replace(/,/g, '')) || 0) : 0;
-      const q = (qMain > 0) ? qMain : qPre;
+      const qOrder = (m.orderQty >= 0) ? (parseFloat((cols[m.orderQty] || '0').replace(/,/g, '')) || 0) : 0;
+      const isRawTarget = (window._syncTargetCategory === 'rawmaterials') || (cols.length <= 17);
+      const q = isRawTarget ? (qOrder || qPre || qMain) : (qMain > 0 ? qMain : (qPre || qOrder));
       const p = parseFloat((cols[m.price] || '0').replace(/,/g, '')) || 0;
       const amt = parseFloat((cols[m.amount] || '0').replace(/,/g, '')) || Math.round(q * p);
       const itemCode = (cols[m.itemCode] || '').trim();
