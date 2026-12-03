@@ -123,7 +123,15 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
-      return jsonResponse({ ok: true }, 204);
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Pin',
+          'Access-Control-Max-Age': '86400'
+        }
+      });
     }
 
     if (url.pathname === '/api/health') {
