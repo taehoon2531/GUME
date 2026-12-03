@@ -11349,7 +11349,9 @@ function adjustReportPrintHeight(itemCount) {
     lastPageCap = pNextCap;
   }
 
-  const emptyRowCount = Math.max(0, lastPageCap - usedRowsOnLastPage);
+  // 메모칸·결재칸(약 4행 높이, ~21.5mm) 자리에는 빈 엑셀 칸을 그리지 않아 뒤편 격자선이 비치지 않도록 함
+  const footerReserveRows = 4;
+  const emptyRowCount = Math.max(0, lastPageCap - usedRowsOnLastPage - footerReserveRows);
 
   // 기존 빈 줄 제거 후 합계 행 아래에 공란 채우기
   if (tfoot) {
@@ -11367,9 +11369,9 @@ function adjustReportPrintHeight(itemCount) {
     printSpacer.style.height = '0';
   }
 
-  // 마지막 페이지 하단 4행 이상 빈 줄이 있으면 결재칸을 빈 줄 가장 오른쪽 밑에 겹쳐 배치
+  // 빈 줄이 결재칸 바로 위까지만 생성되므로 겹치지 않고 바로 아래에 깔끔하게 배치
   if (footerWrap) {
-    footerWrap.style.marginTop = emptyRowCount >= 4 ? '-21.5mm' : '3mm';
+    footerWrap.style.marginTop = '3mm';
   }
 
   paper.style.minHeight = (pages * 297) + 'mm';
