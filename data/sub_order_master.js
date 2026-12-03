@@ -2237,7 +2237,6 @@ window.downloadSubOrderExcel = async function() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  const sheetClean = (s.sheetName || '발주서').replace(/[^\w\d가-힣.-]/g, '_');
   a.download = `발주서_${rComp}_${sheetClean}_${poNo}.xls`;
   document.body.appendChild(a);
   a.click();
