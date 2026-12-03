@@ -1964,6 +1964,62 @@ canvas.custom-chart {
   padding-bottom: 2px;
 }
 
+.report-inline-input {
+  flex: 1;
+  border: none;
+  border-bottom: 1px dashed #cbd5e1;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  color: inherit;
+  padding: 1px 4px;
+  outline: none;
+  min-width: 0;
+}
+
+.report-inline-input:focus {
+  border-bottom-color: var(--primary);
+  background: rgba(37, 99, 235, 0.04);
+}
+
+.report-bottom-memo-wrap {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.report-bottom-memo-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.report-bottom-memo-textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 9.5pt;
+  line-height: 1.45;
+  color: #0f172a;
+  resize: vertical;
+  outline: none;
+  min-height: 54px;
+}
+
+[data-theme="dark"] .report-bottom-memo-wrap {
+  background: rgba(30, 41, 59, 0.5);
+  border-color: #475569;
+}
+
+[data-theme="dark"] .report-bottom-memo-textarea {
+  color: #e2e8f0;
+}
+
 [data-theme="dark"] .report-meta-row-border {
   border-bottom-color: #64748b;
 }
@@ -2427,6 +2483,47 @@ canvas.custom-chart {
   .report-meta-row-border {
     border-bottom: 1px solid #000000 !important;
     padding-bottom: 1px !important;
+  }
+
+  .report-inline-input {
+    border: none !important;
+    background: transparent !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    font-size: 9pt !important;
+  }
+
+  .report-inline-input::placeholder,
+  .report-bottom-memo-textarea::placeholder {
+    color: transparent !important;
+  }
+
+  .report-bottom-memo-wrap.is-empty {
+    display: none !important;
+  }
+
+  .report-bottom-memo-wrap:not(.is-empty) {
+    margin-top: 4mm !important;
+    padding: 2mm 3mm !important;
+    border: 1px solid #999999 !important;
+    border-radius: 2px !important;
+    background: transparent !important;
+    page-break-inside: avoid !important;
+  }
+
+  .report-bottom-memo-label {
+    color: #000000 !important;
+    font-size: 8.5pt !important;
+    margin-bottom: 1mm !important;
+  }
+
+  .report-bottom-memo-textarea {
+    color: #000000 !important;
+    font-size: 8.5pt !important;
+    line-height: 1.35 !important;
+    resize: none !important;
+    overflow: hidden !important;
+    min-height: auto !important;
   }
 
   .report-table {
@@ -4644,9 +4741,13 @@ canvas.custom-chart {
                     <div class="report-meta-label">거 래 처  :</div>
                     <div class="report-meta-value vendor-name" id="reportVendorName">업체명</div>
                   </div>
-                  <div class="report-meta-row report-meta-row-border">
+                  <div class="report-meta-row">
                     <div class="report-meta-label">입고일자 :</div>
                     <div class="report-meta-value" id="reportPeriodText">2026-10-01 ~ 2026-10-31</div>
+                  </div>
+                  <div class="report-meta-row report-meta-row-border">
+                    <div class="report-meta-label">마감내용 :</div>
+                    <input type="text" id="reportClosingSummaryInput" class="report-inline-input" placeholder="마감내용을 입력하세요 (예: 11월 소모품 정기마감 / 세금계산서 확인 완료)" oninput="saveClosingReportNote()">
                   </div>
                 </div>
 
@@ -4674,6 +4775,12 @@ canvas.custom-chart {
                     </tr>
                   </tfoot>
                 </table>
+
+                <!-- Bottom Free-Text Memo Box (합계 아래 ~ 결재 위 빈칸) -->
+                <div class="report-bottom-memo-wrap is-empty" id="reportBottomMemoWrap">
+                  <div class="report-bottom-memo-label">📝 특이사항 / 메모</div>
+                  <textarea id="reportBottomMemoInput" class="report-bottom-memo-textarea" rows="3" placeholder="하단 빈칸에 추가 메모나 특이사항을 자유롭게 입력하세요 (자동 저장 · 인쇄 시 함께 출력됨)" oninput="autoResizeClosingMemo(this); saveClosingReportNote();"></textarea>
+                </div>
               </div>
 
               <!-- Spacer element to push approval box to bottom in print -->
@@ -11040,7 +11147,73 @@ function saveAndApplyReportEdits() {
   showToast(`명세서 수정 내용(${cleanRows.length}건)이 즉시 반영되었습니다. 이제 인쇄를 진행하시면 됩니다.`, 'success');
 }
 
+const CLOSING_NOTES_STORAGE_KEY = 'SNW_CLOSING_REPORT_NOTES';
+
+function getClosingReportNotesMap() {
+  try {
+    const raw = localStorage.getItem(CLOSING_NOTES_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function autoResizeClosingMemo(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.max(54, el.scrollHeight) + 'px';
+}
+
+function saveClosingReportNote() {
+  const ym = currentClosingMonth || '';
+  const v = currentClosingVendor || 'ALL';
+  if (!ym) return;
+  const key = `${ym}|${v}`;
+  const summaryEl = document.getElementById('reportClosingSummaryInput');
+  const memoEl = document.getElementById('reportBottomMemoInput');
+  const memoWrap = document.getElementById('reportBottomMemoWrap');
+
+  const summary = summaryEl ? summaryEl.value : '';
+  const memo = memoEl ? memoEl.value : '';
+
+  if (memoWrap) {
+    if (memo && memo.trim()) memoWrap.classList.remove('is-empty');
+    else memoWrap.classList.add('is-empty');
+  }
+
+  const map = getClosingReportNotesMap();
+  if (!summary.trim() && !memo.trim()) {
+    delete map[key];
+  } else {
+    map[key] = { summary, memo };
+  }
+  try { localStorage.setItem(CLOSING_NOTES_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+}
+
+function loadClosingReportNote() {
+  const ym = currentClosingMonth || '';
+  const v = currentClosingVendor || 'ALL';
+  const key = `${ym}|${v}`;
+  const map = getClosingReportNotesMap();
+  const saved = map[key] || { summary: '', memo: '' };
+
+  const summaryEl = document.getElementById('reportClosingSummaryInput');
+  const memoEl = document.getElementById('reportBottomMemoInput');
+  const memoWrap = document.getElementById('reportBottomMemoWrap');
+
+  if (summaryEl) summaryEl.value = saved.summary || '';
+  if (memoEl) {
+    memoEl.value = saved.memo || '';
+    autoResizeClosingMemo(memoEl);
+  }
+  if (memoWrap) {
+    if (saved.memo && saved.memo.trim()) memoWrap.classList.remove('is-empty');
+    else memoWrap.classList.add('is-empty');
+  }
+}
+
 function renderPrintableReport() {
+  loadClosingReportNote();
   document.getElementById('reportVendorName').textContent = currentClosingVendor || '전체 거래처';
 
   // Update Vendor Bankbook copy button
