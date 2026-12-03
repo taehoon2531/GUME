@@ -4161,7 +4161,7 @@ canvas.custom-chart {
                   <th onclick="sortRawData(2)" style="min-width: 150px;">품명 <span class="sort-icon" id="rawSort2">↕</span></th>
                   <th onclick="sortRawData(8)" style="width: 130px;">재질/강종 <span class="sort-icon" id="rawSort8">↕</span></th>
                   <th onclick="sortRawData(3)" style="min-width: 130px;">규격 <span class="sort-icon" id="rawSort3">↕</span></th>
-                  <th onclick="sortRawData(4)" style="width: 80px; text-align: right;">수량(KG) <span class="sort-icon" id="rawSort4">↕</span></th>
+                  <th onclick="sortRawData(4)" style="width: 95px; text-align: right;">발주수량(KG) <span class="sort-icon" id="rawSort4">↕</span></th>
                   <th onclick="sortRawData(5)" style="width: 110px; text-align: right;">단가 <span class="sort-icon" id="rawSort5">↕</span></th>
                   <th onclick="sortRawData(6)" style="width: 130px; text-align: right;">공급가액 <span class="sort-icon" id="rawSort6">↕</span></th>
                   <th onclick="sortRawData(7)" style="min-width: 130px;">비고(단위/사양) <span class="sort-icon" id="rawSort7">↕</span></th>
@@ -12427,7 +12427,7 @@ function setSyncTargetCategory(cat) {
     }
   });
   const qtyTh = document.getElementById('syncGridQtyHeader');
-  if (qtyTh) qtyTh.textContent = (window._syncTargetCategory === 'rawmaterials') ? '수량(KG)' : '수량';
+  if (qtyTh) qtyTh.textContent = (window._syncTargetCategory === 'rawmaterials') ? '발주수량(KG)' : '수량';
 }
 
 function getRowDedupKey(r, includeMaterial = false) {
@@ -12532,7 +12532,7 @@ function setCloudModalCategory(cat) {
     }
   });
   const modalQtyTh = document.getElementById('cloudModalQtyHeader');
-  if (modalQtyTh) modalQtyTh.textContent = (window._cloudModalCategory === 'rawmaterials') ? '수량(KG)' : '수량';
+  if (modalQtyTh) modalQtyTh.textContent = (window._cloudModalCategory === 'rawmaterials') ? '발주수량(KG)' : '수량';
   renderCloudDeltaTable();
 }
 
