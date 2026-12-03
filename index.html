@@ -1984,8 +1984,9 @@ canvas.custom-chart {
 }
 
 .report-bottom-memo-wrap {
-  margin-top: 14px;
-  padding: 8px 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
   border: 1px dashed #cbd5e1;
   border-radius: 6px;
   background: #f8fafc;
@@ -2413,12 +2414,15 @@ canvas.custom-chart {
   .report-paper.is-single-page .report-footer-wrap {
     position: absolute !important;
     bottom: 2mm !important;
+    left: 0 !important;
     right: 0 !important;
-    width: auto !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     display: flex !important;
-    justify-content: flex-end !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+    gap: 12px !important;
     page-break-inside: avoid !important;
   }
 
@@ -2442,7 +2446,9 @@ canvas.custom-chart {
   .report-paper:not(.is-single-page) .report-footer-wrap {
     width: 100% !important;
     display: flex !important;
-    justify-content: flex-end !important;
+    justify-content: space-between !important;
+    align-items: flex-end !important;
+    gap: 12px !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     page-break-after: avoid !important;
@@ -4741,13 +4747,9 @@ canvas.custom-chart {
                     <div class="report-meta-label">거 래 처  :</div>
                     <div class="report-meta-value vendor-name" id="reportVendorName">업체명</div>
                   </div>
-                  <div class="report-meta-row">
+                  <div class="report-meta-row report-meta-row-border">
                     <div class="report-meta-label">입고일자 :</div>
                     <div class="report-meta-value" id="reportPeriodText">2026-10-01 ~ 2026-10-31</div>
-                  </div>
-                  <div class="report-meta-row report-meta-row-border">
-                    <div class="report-meta-label">마감내용 :</div>
-                    <input type="text" id="reportClosingSummaryInput" class="report-inline-input" placeholder="마감내용을 입력하세요 (예: 11월 소모품 정기마감 / 세금계산서 확인 완료)" oninput="saveClosingReportNote()">
                   </div>
                 </div>
 
@@ -4775,21 +4777,21 @@ canvas.custom-chart {
                     </tr>
                   </tfoot>
                 </table>
-
-                <!-- Bottom Free-Text Memo Box (합계 아래 ~ 결재 위 빈칸) -->
-                <div class="report-bottom-memo-wrap is-empty" id="reportBottomMemoWrap">
-                  <div class="report-bottom-memo-label">📝 특이사항 / 메모</div>
-                  <textarea id="reportBottomMemoInput" class="report-bottom-memo-textarea" rows="3" placeholder="하단 빈칸에 추가 메모나 특이사항을 자유롭게 입력하세요 (자동 저장 · 인쇄 시 함께 출력됨)" oninput="autoResizeClosingMemo(this); saveClosingReportNote();"></textarea>
-                </div>
               </div>
 
               <!-- Spacer element to push approval box to bottom in print -->
               <div id="reportPrintSpacer" class="report-print-spacer" style="display: none;"></div>
 
-              <!-- Report Bottom & Approval Section (제일 밑칸 오른쪽) -->
-              <div class="report-footer-wrap" style="margin-top: auto; display: flex; justify-content: flex-end; page-break-inside: avoid;">
+              <!-- Report Bottom & Approval Section (왼쪽: 메모칸, 오른쪽: 결재) -->
+              <div class="report-footer-wrap" style="margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; page-break-inside: avoid;">
+                <!-- Bottom Left Memo Box (결재칸 바로 왼쪽) -->
+                <div class="report-bottom-memo-wrap is-empty" id="reportBottomMemoWrap">
+                  <div class="report-bottom-memo-label">📝 특이사항 / 메모</div>
+                  <textarea id="reportBottomMemoInput" class="report-bottom-memo-textarea" rows="3" placeholder="결재칸 옆 빈칸에 메모나 마감내용을 자유롭게 입력하세요 (자동 저장 · 인쇄 반영)" oninput="autoResizeClosingMemo(this); saveClosingReportNote();"></textarea>
+                </div>
+
                 <!-- Right Approval Box (담당 | 팀장 | 부서장 | 이사(/) | 대표이사) - 원본 컴팩트 규격 -->
-                <table class="approval-table" style="width: auto !important; margin: 0 0 0 auto;">
+                <table class="approval-table" style="width: auto !important; margin: 0 0 0 auto; flex-shrink: 0;">
                   <tr>
                     <th rowspan="2" class="approval-header-side" style="width: 22px; vertical-align: middle; background: #f0f0f0; font-weight: 800; font-size: 7.5pt; padding: 2px;">결<br><br>재</th>
                     <th style="width: 48px; font-size: 8pt; padding: 2px 4px;">담 당</th>
