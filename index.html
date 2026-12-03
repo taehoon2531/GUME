@@ -12020,27 +12020,6 @@ function parsePastedText(text) {
     if (!line) continue;
     
     let cols = [];
-    if (line.includes('\t')) {
-      cols = line.split('\t').map(c => c.trim().replace(/^"(.*)"$/, '$1'));
-    } else if (line.includes(',')) {
-      const regex = /(?:"([^"]*(?:""[^"]*)*)"|([^,]*))(?:,|$)/g;
-      let match;
-      while ((match = regex.exec(line)) !== null) {
-        if (match.index === regex.lastIndex) regex.lastIndex++;
-        if (match[1] !== undefined) {
-          cols.push(match[1].replace(/""/g, '"').trim());
-        } else if (match[2] !== undefined) {
-          cols.push(match[2].trim());
-        }
-      }
-    } else {
-      cols = line.split(/\s{2,}/).map(c => c.trim());
-    }
-    
-    if (cols.length === 0) continue;
-    
-    // Check if line 0 is a header row
-    const lineStr = line.toLowerCase();
     if (i === 0 && (lineStr.includes('일자') || lineStr.includes('거래처') || lineStr.includes('품명') || lineStr.includes('품목') || lineStr.includes('규격'))) {
       continue;
     }
@@ -12259,13 +12238,20 @@ function updateLiveCountBadges() {
   if (catBtn) catBtn.textContent = `📋 소모품 (${formatNumber(total)}건)`;
 }
 
+function getCloudApiUrl(path) {
+  if (location.hostname.endsWith('workers.dev') || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+    return path;
+  }
+  return 'https://gume.koa9313.workers.dev' + path;
+}
+
 async function syncCloudSupplies(showFeedback = false) {
   if (!location.protocol.startsWith('http')) {
     if (showFeedback) showToast('로컬 파일 모드에서는 클라우드 동기화가 지원되지 않습니다. 웹 주소(workers.dev)에서 이용해 주세요.', 'warning');
     return false;
   }
   try {
-    const res = await fetch('/api/supplies', { cache: 'no-store' });
+    const res = await fetch(getCloudApiUrl('/api/supplies'), { cache: 'no-store' });
     if (!res.ok) {
       if (showFeedback) showToast('클라우드 DB 연결 확인 중 오류가 발생했습니다.', 'warning');
       return false;
@@ -12334,7 +12320,7 @@ async function pushRowsToCloudDB(rows) {
     setSavedAdminPin(pin);
   }
 
-  const res = await fetch('/api/supplies', {
+  const res = await fetch(getCloudApiUrl('/api/supplies'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
