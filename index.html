@@ -3725,9 +3725,9 @@ canvas.custom-chart {
         <span class="nav-tab-icon">🏭</span>
         <span class="nav-tab-text">원자재 검색 &amp; 상세</span>
       </button>
-      <button class="nav-tab" data-tab="tab-suborder" title="부재료 발주서 작성">
+      <button class="nav-tab" data-tab="tab-suborder" title="부자재 발주서 작성">
         <span class="nav-tab-icon">📝</span>
-        <span class="nav-tab-text">부재료 발주서</span>
+        <span class="nav-tab-text">부자재 발주서</span>
       </button>
       <button class="nav-tab" data-tab="tab-trends" title="거래처별 매입추이">
         <span class="nav-tab-icon">📈</span>
@@ -4184,7 +4184,7 @@ canvas.custom-chart {
       <div class="suborder-top-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: var(--card-bg); border: 1px solid var(--card-border); padding: 14px 18px; border-radius: 12px; box-shadow: var(--card-shadow);">
         <div>
           <h2 style="margin: 0 0 4px 0; font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-            <span>📝</span> 부재료 발주서 작성기
+            <span>📝</span> 부자재 발주서 작성기
             <span class="badge" style="background: rgba(37, 99, 235, 0.15); color: #3b82f6; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 700;">사내 표준 양식</span>
           </h2>
           <p style="margin: 0; font-size: 0.82rem; color: var(--text-secondary);">
@@ -4373,7 +4373,7 @@ canvas.custom-chart {
           <div style="width: 100%; max-width: 820px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span style="font-size: 0.9rem; font-weight: 800; color: var(--text-primary, #0f172a); display: flex; align-items: center; gap: 6px;">
-                <span>📊</span> 부재료 발주서 시트 : <span id="currentVendorHeaderTitle" style="color: #2563eb; font-weight: 800;">갑진와셔</span>
+                <span>📊</span> 부자재 발주서 시트 : <span id="currentVendorHeaderTitle" style="color: #2563eb; font-weight: 800;">갑진와셔</span>
               </span>
               <button type="button" class="btn btn-sm btn-outline" onclick="toggleSubOrderLayoutExpand()" id="btnExpandSubOrderLayout" style="font-size: 0.74rem; padding: 3px 8px; font-weight: 600;" title="발주서 화면 전면 확대/분할 모드 전환">
                 <span>↔️</span> <span id="textExpandSubOrderLayout">전면 확대</span>
@@ -4429,7 +4429,7 @@ canvas.custom-chart {
         <div style="background: var(--card-bg, #1e293b); border: 1px solid var(--card-border, #334155); border-radius: 12px; width: 90%; max-width: 760px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
           <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border-color, #334155);">
             <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-              <span>📂</span> 저장된 부재료 발주서 이력
+              <span>📂</span> 저장된 부자재 발주서 이력
             </h3>
             <button class="btn btn-sm btn-outline" onclick="closeSubOrderHistoryModal()" style="padding: 2px 8px; font-size: 1rem;">✕</button>
           </div>
@@ -6481,7 +6481,7 @@ canvas.custom-chart {
   <script src="data/vendor_bank_docs.js?v=20261202"></script>
   <script src="data/vendor_master_data.js"></script>
   <script src="data/sub_order_sheets_history.js?v=20261203"></script>
-  <script src="data/sub_order_master.js"></script>
+  <script src="data/sub_order_master.js?v=20261203"></script>
   <script src="lib/pdf.min.js"></script>
 
   <!-- Main Application Script -->

@@ -1,5 +1,5 @@
 // ========================================================================
-// (주)에스앤더블류 부재료 발주서 마스터 데이터 & 전용 작성기 엔진
+// (주)에스앤더블류 부자재 발주서 마스터 데이터 & 전용 작성기 엔진
 // (Sub-materials Purchase Order Master & Live Generator Engine)
 // ========================================================================
 
@@ -397,7 +397,7 @@ window.renderVendorSearchResultsDropdown = function(filteredList, query) {
   if (list.length === 0) {
     container.innerHTML = `
       <div style="padding: 12px; text-align: center; color: var(--text-secondary, #94a3b8); font-size: 0.82rem;">
-        🔍 <strong>'${escapeHTML(q)}'</strong> 일치하는 부재료 거래처가 없습니다.
+        🔍 <strong>'${escapeHTML(q)}'</strong> 일치하는 부자재 거래처가 없습니다.
       </div>
     `;
     container.style.display = 'block';
@@ -407,7 +407,7 @@ window.renderVendorSearchResultsDropdown = function(filteredList, query) {
   const isShowAll = (q === '전체' || q === '*');
   let html = `
     <div style="padding: 6px 10px; font-size: 0.74rem; color: #2563eb; font-weight: 700; border-bottom: 1px solid var(--card-border, #cbd5e1); display: flex; justify-content: space-between; align-items: center; background: rgba(59, 130, 246, 0.05); border-radius: 6px 6px 0 0;">
-      <span>🏢 ${isShowAll ? '사내 등록 부재료 거래처 전체 (15개)' : `검색 결과 (${list.length}개 업체)`}</span>
+      <span>🏢 ${isShowAll ? '사내 등록 부자재 거래처 전체 (15개)' : `검색 결과 (${list.length}개 업체)`}</span>
       <span style="color: var(--text-secondary, #64748b); font-size: 0.7rem; font-weight: 500;">클릭 또는 Enter 시 즉시 발주서 전환</span>
     </div>
     <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 2px;">
@@ -469,7 +469,7 @@ window.onSubOrderSelectFromDropdown = function(vendorName) {
   if (container) container.style.display = 'none';
 
   window.onSubOrderVendorChange(vendorName);
-  if (typeof showToast === 'function') showToast(`[${vendorName}] 부재료 발주서로 전환되었습니다.`, 'success');
+  if (typeof showToast === 'function') showToast(`[${vendorName}] 부자재 발주서로 전환되었습니다.`, 'success');
 };
 
 window.onSubOrderVendorSearchFocus = function() {
@@ -493,7 +493,7 @@ window.onSubOrderVendorSearchInput = function(query) {
   // 2. Filter select box options
   const select = document.getElementById('subOrderVendorSelect');
   if (select) {
-    select.innerHTML = '<option value="">-- 부재료 발주 거래처 선택 --</option>';
+    select.innerHTML = '<option value="">-- 부자재 발주 거래처 선택 --</option>';
     filtered.forEach(v => {
       const opt = document.createElement('option');
       opt.value = v.vendor;
@@ -535,7 +535,7 @@ window.onSubOrderVendorSearchKeyDown = function(event) {
       if (container) container.style.display = 'none';
       window.onSubOrderVendorChange(topMatch.vendor);
       if (input) input.blur();
-      if (typeof showToast === 'function') showToast(`[${topMatch.vendor}] 부재료 발주서가 선택되었습니다.`, 'success');
+      if (typeof showToast === 'function') showToast(`[${topMatch.vendor}] 부자재 발주서가 선택되었습니다.`, 'success');
     }
   } else if (event.key === 'Escape') {
     if (container) container.style.display = 'none';
@@ -556,7 +556,7 @@ window.clearSubOrderVendorSearch = function() {
   // Restore select box options
   const select = document.getElementById('subOrderVendorSelect');
   if (select) {
-    select.innerHTML = '<option value="">-- 부재료 발주 거래처 선택 --</option>';
+    select.innerHTML = '<option value="">-- 부자재 발주 거래처 선택 --</option>';
     window.SUB_ORDER_VENDORS.forEach(v => {
       const opt = document.createElement('option');
       opt.value = v.vendor;
@@ -579,7 +579,7 @@ window.initSubOrderView = function(force) {
 
   // 1. Populate vendor dropdown if needed
   if (select.children.length <= 1 || force) {
-    select.innerHTML = '<option value="">-- 부재료 발주 거래처 선택 --</option>';
+    select.innerHTML = '<option value="">-- 부자재 발주 거래처 선택 --</option>';
     (window.SUB_ORDER_VENDORS || []).forEach((v, idx) => {
       const opt = document.createElement('option');
       opt.value = v.vendor;
@@ -644,7 +644,7 @@ window.initSubOrderView = function(force) {
 };
 
 // ========================================================================
-// (주)에스앤더블류 부재료 발주서 대시보드 직접 작성/편집 & 실시간 자동 저장 엔진
+// (주)에스앤더블류 부자재 발주서 대시보드 직접 작성/편집 & 실시간 자동 저장 엔진
 // (Interactive PO Spreadsheet & Real-Time Auto-Save Engine)
 // ========================================================================
 
@@ -890,7 +890,7 @@ window.loadVendorSheets = function(vendorName) {
   const todayDateStr = `${yyyy}-${mm}-${dd}`;
   const shortSheetName = `${String(yyyy).substring(2)}.${mm}.${dd}`;
 
-  // Get vendor contact info (사내 부재료 발주서 15개 업체 전용)
+  // Get vendor contact info (사내 부자재 발주서 15개 업체 전용)
   let vMeta = (window.SUB_ORDER_VENDORS || []).find(v => v.vendor === vendorName);
   if (!vMeta) {
     vMeta = {
@@ -1771,7 +1771,7 @@ window.printSubOrder = function() {
 </head>
 <body>
   <div class="no-print-bar">
-    <span style="font-size: 13px; font-weight: 600; color: #1e3a8a;">📄 [${rComp}] 부재료 발주서 인쇄 미리보기</span>
+    <span style="font-size: 13px; font-weight: 600; color: #1e3a8a;">📄 [${rComp}] 부자재 발주서 인쇄 미리보기</span>
     <button onclick="window.print()" style="padding: 6px 18px; background: #2563eb; color: #fff; border: none; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 13px;">🖨️ 인쇄 / PDF 저장</button>
   </div>
 
@@ -2035,7 +2035,7 @@ window.copySubOrderText = function() {
   const sheets = window.vendorSheetsMap[v] || [];
   const s = sheets[window.currentActiveSheetIdx] || {};
 
-  let text = `[ (주)에스앤더블류 부재료 발주서 ]\n`;
+  let text = `[ (주)에스앤더블류 부자재 발주서 ]\n`;
   text += `* 발주번호: ${s.poNo || ''}\n`;
   text += `* 수신업체: ${s.recvCompany || v}\n`;
   text += `* 발주일자: ${s.poDate || ''}\n`;
@@ -2074,7 +2074,7 @@ window.openSubOrderEmail = function() {
   const rEmail = (vMeta && vMeta.email) || '';
 
   const subject = encodeURIComponent(`[(주)에스앤더블류 발주서] ${rComp} 귀하 (${poNo})`);
-  let bodyText = `안녕하세요, ${rComp} 담당자님.\n(주)에스앤더블류 구매부 김태훈 주임입니다.\n\n요청드린 부재료 발주서를 송부드리오니 확인 후 납기 일정에 맞추어 공급 부탁드립니다.\n\n- 발주번호: ${poNo}\n- 발주일자: ${poDate}\n- 참고사항: ${s.note || ''}\n\n감사합니다.\n\n(주)에스앤더블류 구매부 김태훈 주임 드림\nTEL: 051-209-2229 | H.P: 010-6645-9311`;
+  let bodyText = `안녕하세요, ${rComp} 담당자님.\n(주)에스앤더블류 구매부 김태훈 주임입니다.\n\n요청드린 부자재 발주서를 송부드리오니 확인 후 납기 일정에 맞추어 공급 부탁드립니다.\n\n- 발주번호: ${poNo}\n- 발주일자: ${poDate}\n- 참고사항: ${s.note || ''}\n\n감사합니다.\n\n(주)에스앤더블류 구매부 김태훈 주임 드림\nTEL: 051-209-2229 | H.P: 010-6645-9311`;
   const body = encodeURIComponent(bodyText);
 
   window.location.href = `mailto:${rEmail}?subject=${subject}&body=${body}`;
