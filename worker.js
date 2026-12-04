@@ -2,7 +2,7 @@
  * (주)에스앤더블류 구매 관리 대시보드 — Cloudflare Worker + D1 (SQLite) API
  * - [사이트 비밀번호] 모든 요청(정적 파일·통장사본·data·API)은 로그인 쿠키가 있어야 접근 가능
  *     · 비밀번호: Cloudflare 비밀값 SITE_PASSWORD (미설정 시 사이트 전체 차단 = 안전한 기본값)
- *     · 로그인 유지 30일, 같은 IP 5회 실패 시 15분 잠금 (D1 auth_attempts 테이블)
+ *     · 브라우저를 닫으면 로그아웃 (세션 쿠키, 최대 1일), 같은 IP 5회 실패 시 15분 잠금 (D1 auth_attempts 테이블)
  *     · wrangler.jsonc 의 assets.run_worker_first: true 로 정적 파일도 이 Worker를 먼저 거침
  * - 정적 파일(index.html, data/*.js, 통장사본/*)은 로그인 확인 후 env.ASSETS로 제공
  * - /api/* 요청은 Cloudflare D1(snw-gume-db)과 연동하여 소모품·부자재·원자재 실시간 동기화 및 중복 제거
@@ -11,7 +11,8 @@
  */
 
 const SESSION_COOKIE = 'snw_session';
-const SESSION_DAYS = 30;
+// 로그인은 브라우저를 닫으면 끝남. 폰처럼 브라우저를 거의 닫지 않는 경우를 위해 최대 1일 후 자동 만료
+const SESSION_DAYS = 1;
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
 // 로그인 없이 열리는 경로 (민감정보 없음: 앱 아이콘·PWA 설정·로그인/로그아웃)
@@ -169,6 +170,8 @@ async function isLoggedIn(request, env) {
   const [expStr, sig] = m[1].split('.');
   const exp = Number(expStr);
   if (!exp || !sig || exp < Date.now()) return false;
+  // 예전(30일 유지) 설정으로 발급된 로그인은 무효 처리 → 다시 비밀번호 입력
+  if (exp > Date.now() + SESSION_DAYS * 86400 * 1000) return false;
   return safeEqual(sig, await hmac(env.SITE_PASSWORD, 'snw-session|' + exp));
 }
 
@@ -292,8 +295,10 @@ function loginPage(message, next, status = 401) {
   });
 }
 
+// maxAgeSec 생략 = 브라우저 세션 쿠키 (브라우저를 닫으면 로그아웃)
 function sessionCookie(value, maxAgeSec) {
-  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAgeSec}; HttpOnly; Secure; SameSite=Lax`;
+  const maxAge = maxAgeSec === undefined ? '' : ` Max-Age=${maxAgeSec};`;
+  return `${SESSION_COOKIE}=${value}; Path=/;${maxAge} HttpOnly; Secure; SameSite=Lax`;
 }
 
 async function handleLogin(request, env) {
@@ -325,7 +330,7 @@ async function handleLogin(request, env) {
     status: 303,
     headers: {
       'Location': next,
-      'Set-Cookie': sessionCookie(await makeSessionToken(env), SESSION_DAYS * 86400),
+      'Set-Cookie': sessionCookie(await makeSessionToken(env)),
       'Cache-Control': 'no-store'
     }
   });
