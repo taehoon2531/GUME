@@ -3500,6 +3500,140 @@ canvas.custom-chart {
   }
 }
 
+/* ─── 폰 = 조회 전용 (단가검색·매입추이·거래처) ─── */
+.m-filter-toggle { display: none; }
+/* PC에서는 전화번호를 일반 글자처럼 표시 (폰에서만 눌러서 전화) */
+.tel-link { color: inherit; text-decoration: none; pointer-events: none; }
+@media (max-width: 768px) {
+  html, body { overflow-x: hidden; }
+  .tel-link { pointer-events: auto; }
+
+  /* 폰에서 쓰지 않는 버튼·창 숨김: 앱설치, 메모장, 다크모드, 상단 지표 줄 */
+  #pwaInstallBtn,
+  #floatingMemoToggleBtn,
+  #floatingMemoWidget,
+  #floatingMemoQuickFab,
+  #darkModeBtn,
+  .stats-grid {
+    display: none !important;
+  }
+
+  /* 엑셀·CSV 저장, 복사, 인쇄 버튼 숨김 (폰은 조회만) */
+  main button[onclick^="export"],
+  main button[onclick^="copyPivot"],
+  main button[onclick^="printPivot"] {
+    display: none !important;
+  }
+
+  /* 매입추이 카테고리 버튼(전체/소모품/부자재/원자재)이 잘리지 않게 줄바꿈 */
+  .pivot-cat-btn-group {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  /* 하단 메뉴 5개를 화면 폭에 꽉 맞춤 (옆으로 밀 필요 없음) */
+  .m-nav-item {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  /* 검색: 업체명·품명만 보이고 나머지는 '상세 필터' 버튼으로 접기 */
+  .multi-search-grid > div:nth-child(n+3),
+  .multi-search-grid ~ div {
+    display: none !important;
+  }
+  .m-filters-open .multi-search-grid > div:nth-child(n+3) {
+    display: block !important;
+  }
+  .m-filters-open .multi-search-grid ~ div {
+    display: flex !important;
+  }
+  .m-filter-toggle {
+    display: block !important;
+    width: 100%;
+    margin-top: 2px;
+    font-size: 0.78rem !important;
+    font-weight: 700;
+  }
+  .m-filters-open .m-filter-toggle {
+    margin-bottom: 8px;
+  }
+
+  /* 목록 안쪽 상자 스크롤 제거 → 페이지 스크롤 하나로 */
+  #tab-search .table-container,
+  #tab-sub .table-container,
+  #tab-raw .table-container,
+  #tab-vendors .table-container {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* 긴 품명이 카드 밖으로 넘치지 않게 줄바꿈 */
+  #mainTable tbody tr,
+  #subMaterialsTable tbody tr,
+  #rawMaterialsTable tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+  }
+  .item-spec-cell,
+  .m-card-top,
+  .m-card-title {
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  /* 거래처: 표 → 카드, 전화번호 탭하면 바로 전화 */
+  .vendor-form-card,
+  #tab-vendors thead,
+  #tab-vendors tr.vendor-mgmt-row td.v-mgr,
+  #tab-vendors tr.vendor-mgmt-row td.v-actions,
+  #tab-vendors tr.vendor-mgmt-row td.v-empty {
+    display: none !important;
+  }
+  #tab-vendors .data-toolbar input,
+  #tab-vendors .data-toolbar select {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  #tab-vendors table,
+  #tab-vendors tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+  #tab-vendors tr.vendor-mgmt-row {
+    display: block !important;
+    border: 1px solid var(--card-border) !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+    margin-bottom: 8px !important;
+    background: var(--card-bg) !important;
+    cursor: default !important;
+  }
+  #tab-vendors tr.vendor-mgmt-row td {
+    display: block !important;
+    border: none !important;
+    padding: 2px 0 !important;
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+  #tab-vendors td.v-remarks {
+    font-size: 0.78rem !important;
+    color: var(--text-muted) !important;
+  }
+  .tel-link {
+    display: inline-block;
+    margin: 2px 4px 2px 0;
+    padding: 4px 10px;
+    border-radius: 16px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857 !important;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .tel-link::before { content: '📞 '; }
+}
+
 /* Extra small mobile (<480px) */
 @media (max-width: 480px) {
   .scrap-inputs-grid {
@@ -11872,7 +12006,7 @@ function renderVendorMgmtTable() {
     `;
 
     const phoneDisplay = info.phone ? `
-      <span style="font-size:0.84rem; color:var(--text-secondary);">${escapeHtml(info.phone)}</span>
+      <span style="font-size:0.84rem; color:var(--text-secondary);">${phoneLinksHtml(info.phone)}</span>
     ` : `<span style="color:#aaa;">-</span>`;
 
     const tr = document.createElement('tr');
@@ -11885,8 +12019,10 @@ function renderVendorMgmtTable() {
       tr.style.boxShadow = 'inset 4px 0 0 #2563eb';
     }
 
+    tr.className = 'vendor-mgmt-row';
     tr.onclick = (e) => {
       if (e.target.closest('button') || e.target.closest('a')) return;
+      if (isMobileView()) return; // 폰은 조회 전용 (수정칸 숨김)
       editVendor(v);
     };
 
@@ -11904,23 +12040,25 @@ function renderVendorMgmtTable() {
     };
 
     tr.innerHTML = `
-      <td>
+      <td class="v-name">
         <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
           <strong style="color:var(--text-primary); font-size:0.92rem;">${escapeHtml(v)}</strong>
           ${mergeBadge}
           <div style="margin-left: 4px; display:inline-flex; gap:2px;">${catBadgesHtml}</div>
         </div>
       </td>
-      <td>${contactDisplay}</td>
-      <td>${phoneDisplay}</td>
-      <td class="text-center">${managerBadge}</td>
-      ${bankCell}
-      <td style="color: var(--slate-700); font-size: 0.84rem; white-space: normal; word-break: keep-all; min-width: 280px; line-height: 1.45;" title="${escapeHtml(info.remarks || '')}">${info.remarks ? escapeHtml(info.remarks) : '<span style="color:#aaa;">-</span>'}</td>
-      <td class="text-center" style="white-space: nowrap;">
+      <td class="v-contact">${contactDisplay}</td>
+      <td class="v-phone">${phoneDisplay}</td>
+      <td class="text-center v-mgr">${managerBadge}</td>
+      ${bankCell.replace('<td class="text-center"', '<td class="text-center v-bank"')}
+      <td class="v-remarks" style="color: var(--slate-700); font-size: 0.84rem; white-space: normal; word-break: keep-all; min-width: 280px; line-height: 1.45;" title="${escapeHtml(info.remarks || '')}">${info.remarks ? escapeHtml(info.remarks) : '<span style="color:#aaa;">-</span>'}</td>
+      <td class="text-center v-actions" style="white-space: nowrap;">
         <button class="btn btn-sm btn-outline" onclick="editVendor(${jsArg(v)})">수정</button>
         <button class="btn btn-sm btn-outline" style="color: var(--danger); border-color: #fca5a5; margin-left: 4px;" onclick="deleteVendor(${jsArg(v)})">삭제</button>
       </td>
     `;
+    // 폰 카드에서 빈 칸('-')은 줄을 차지하지 않도록 표시
+    tr.querySelectorAll('td').forEach(td => { if (td.textContent.trim() === '-') td.classList.add('v-empty'); });
     tbody.appendChild(tr);
   });
 
@@ -15581,6 +15719,48 @@ function exportRawToCSV() {
 }
 
 
+// ─── 폰(조회 전용) 화면 보조 함수 ───
+function isMobileView() {
+  return window.matchMedia('(max-width: 768px)').matches;
+}
+
+// 연락처 문자열의 전화번호를 눌러서 바로 걸 수 있는 링크로 변환 (팩스 번호는 제외)
+function phoneLinksHtml(phone) {
+  const text = String(phone || '');
+  // 지역번호/010이 붙은 번호만 링크 (지역번호 없는 '315-7800' 형태는 폰에서 바로 걸리지 않으므로 글자로 둠)
+  const re = /(?<!\d)0\d{1,2}-\d{3,4}-\d{4}(?!\d)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    out += escapeHtml(text.slice(last, m.index));
+    const before = text.slice(Math.max(0, m.index - 8), m.index).toLowerCase();
+    if (/fax|팩스/.test(before)) {
+      out += escapeHtml(m[0]);
+    } else {
+      out += `<a href="tel:${m[0].replace(/-/g, '')}" class="tel-link" title="전화 걸기">${escapeHtml(m[0])}</a>`;
+    }
+    last = m.index + m[0].length;
+  }
+  return out + escapeHtml(text.slice(last));
+}
+
+// 폰에서 검색칸 3·4번째와 기간/보기 설정을 '상세 필터' 버튼 안으로 접기
+function initMobileFilterToggles() {
+  document.querySelectorAll('.multi-search-grid').forEach(grid => {
+    if (grid.nextElementSibling && grid.nextElementSibling.classList.contains('m-filter-toggle')) return;
+    const panel = grid.parentElement;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm btn-outline m-filter-toggle';
+    btn.textContent = '🔍 상세 필터 (규격·기간 등) ▾';
+    btn.onclick = () => {
+      const open = panel.classList.toggle('m-filters-open');
+      btn.textContent = open ? '🔍 상세 필터 접기 ▴' : '🔍 상세 필터 (규격·기간 등) ▾';
+    };
+    grid.after(btn);
+  });
+}
+document.addEventListener('DOMContentLoaded', initMobileFilterToggles);
+
 function switchMobileTab(targetId) {
   const targetTab = document.querySelector('.nav-tab[data-tab="' + targetId + '"]');
   if (targetTab) {
@@ -16190,25 +16370,10 @@ function exportPalletRatesToCSV() {
       <span class="m-nav-icon">🏭</span>
       <span class="m-nav-label">원자재</span>
     </button>
-    <button class="m-nav-item" data-tab="tab-suborder" onclick="switchMobileTab('tab-suborder')">
-      <span class="m-nav-icon">📝</span>
-      <span class="m-nav-label">발주서</span>
-    </button>
-    <button class="m-nav-item" data-tab="tab-scrap" onclick="switchMobileTab('tab-scrap')">
-      <span class="m-nav-icon">💎</span>
-      <span class="m-nav-label">폐팁시세</span>
-    </button>
-    <button class="m-nav-item" data-tab="tab-pallet" onclick="switchMobileTab('tab-pallet')">
-      <span class="m-nav-icon">📦</span>
-      <span class="m-nav-label">박스CBM</span>
-    </button>
+    <!-- 폰은 조회 전용: 발주서·폐팁시세·박스CBM·월마감·동기화는 PC에서만 표시 -->
     <button class="m-nav-item" data-tab="tab-trends" onclick="switchMobileTab('tab-trends')">
       <span class="m-nav-icon">📈</span>
       <span class="m-nav-label">매입추이</span>
-    </button>
-    <button class="m-nav-item" data-tab="tab-closing" onclick="switchMobileTab('tab-closing')">
-      <span class="m-nav-icon">📅</span>
-      <span class="m-nav-label">월마감</span>
     </button>
     <button class="m-nav-item" data-tab="tab-vendors" onclick="switchMobileTab('tab-vendors')">
       <span class="m-nav-icon">🏢</span>
