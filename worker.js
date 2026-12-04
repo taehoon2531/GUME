@@ -234,6 +234,10 @@ function escapeHtml(s) {
 function safeNext(next) {
   next = String(next || '/');
   if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.startsWith('/__')) return '/';
+  // 화면(페이지)이 아닌 파일 주소(data/*.js, 통장사본 PDF 등)로는 돌려보내지 않음
+  // (주소창 자동완성으로 파일 주소에 접속한 경우 로그인 후 코드가 그대로 보이는 문제 방지)
+  const lastSeg = next.split(/[?#]/)[0].split('/').pop();
+  if (/\.[A-Za-z0-9]+$/.test(lastSeg) && !/\.html?$/i.test(lastSeg)) return '/';
   return next;
 }
 
