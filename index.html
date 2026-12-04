@@ -22,7 +22,6 @@
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
   <style>
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
 
 /* ===================================================================
    소모품 구매 관리 대시보드 — Enhanced CSS
@@ -3805,6 +3804,9 @@ canvas.custom-chart {
       <button class="btn btn-sm btn-outline" id="fullscreenBtn" onclick="toggleFullscreen()" title="전체화면 전환">
         ⛶
       </button>
+      <button class="btn btn-sm btn-outline" id="logoutBtn" onclick="logoutSite()" title="로그아웃 (공용 PC 사용 후 눌러 주세요)" style="display: none;">
+        🔒 로그아웃
+      </button>
       <button class="btn btn-sm btn-outline" onclick="exportCurrentTableToCSV()">
         📥 엑셀(CSV) 저장
       </button>
@@ -4095,22 +4097,22 @@ canvas.custom-chart {
             <div class="multi-search-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px;">
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">🏢 업체명(공급사)</label>
-                <input type="text" id="subSearchVendor" list="subVendorDatalist" placeholder="업체명 선택/입력..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applySubFilters()">
+                <input type="text" id="subSearchVendor" list="subVendorDatalist" placeholder="업체명 선택/입력..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applySubFilters)">
                 <datalist id="subVendorDatalist"></datalist>
               </div>
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">📦 품명(품목명)</label>
-                <input type="text" id="subSearchItem" list="subItemDatalist" placeholder="품명 검색 (환봉, 볼트, 너트...)" class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applySubFilters()">
+                <input type="text" id="subSearchItem" list="subItemDatalist" placeholder="품명 검색 (환봉, 볼트, 너트...)" class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applySubFilters)">
                 <datalist id="subItemDatalist"></datalist>
               </div>
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">🪨 재질(Steel Grade)</label>
-                <input type="text" id="subSearchMaterial" list="subMaterialDatalist" placeholder="재질 검색 (S45C, SCM440...)" class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applySubFilters()">
+                <input type="text" id="subSearchMaterial" list="subMaterialDatalist" placeholder="재질 검색 (S45C, SCM440...)" class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applySubFilters)">
                 <datalist id="subMaterialDatalist"></datalist>
               </div>
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">📐 규격(Dimension)</label>
-                <input type="text" id="subSearchSpec" list="subSpecDatalist" placeholder="규격 검색 (M8X10, 150...)" class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applySubFilters()">
+                <input type="text" id="subSearchSpec" list="subSpecDatalist" placeholder="규격 검색 (M8X10, 150...)" class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applySubFilters)">
                 <datalist id="subSpecDatalist"></datalist>
               </div>
             </div>
@@ -4212,22 +4214,22 @@ canvas.custom-chart {
             <div class="multi-search-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px;">
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">🏢 공급사 (세한스틸, 삼양특수강...)</label>
-                <input type="text" id="rawSearchVendor" list="rawVendorDatalist" placeholder="원자재 업체명 선택/입력..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applyRawFilters()">
+                <input type="text" id="rawSearchVendor" list="rawVendorDatalist" placeholder="원자재 업체명 선택/입력..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applyRawFilters)">
                 <datalist id="rawVendorDatalist"></datalist>
               </div>
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">📦 품명/형상 (ROUND BAR, PLATE...)</label>
-                <input type="text" id="rawSearchItem" list="rawItemDatalist" placeholder="원자재 품종 검색..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applyRawFilters()">
+                <input type="text" id="rawSearchItem" list="rawItemDatalist" placeholder="원자재 품종 검색..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applyRawFilters)">
                 <datalist id="rawItemDatalist"></datalist>
               </div>
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">🪨 강종/재질 (SCM440, S45C, SUS...)</label>
-                <input type="text" id="rawSearchMaterial" list="rawMaterialDatalist" placeholder="강종/재질 검색..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applyRawFilters()">
+                <input type="text" id="rawSearchMaterial" list="rawMaterialDatalist" placeholder="강종/재질 검색..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applyRawFilters)">
                 <datalist id="rawMaterialDatalist"></datalist>
               </div>
               <div>
                 <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 4px;">📐 규격/외경 (Ø, 두께, 치수...)</label>
-                <input type="text" id="rawSearchSpec" list="rawSpecDatalist" placeholder="원자재 규격 검색..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="applyRawFilters()">
+                <input type="text" id="rawSearchSpec" list="rawSpecDatalist" placeholder="원자재 규격 검색..." class="form-input" style="width: 100%; padding: 6px 10px; border: 1px solid var(--input-border); border-radius: 6px;" oninput="debouncedFilter(applyRawFilters)">
                 <datalist id="rawSpecDatalist"></datalist>
               </div>
             </div>
@@ -6588,14 +6590,14 @@ canvas.custom-chart {
 
   <!-- Load pre-compiled data -->
   <script src="data/data.js?v=20261127_2"></script>
-  <script src="data/sub_data.js"></script>
-  <script src="data/raw_data.js"></script>
+  <script src="data/sub_data.js?v=20261204"></script>
+  <script src="data/raw_data.js?v=20261204"></script>
   <script src="data/scrap_data.js?v=20261202"></script>
-  <script src="data/pallet_data.js"></script>
+  <script src="data/pallet_data.js?v=20261204"></script>
   <script src="data/vendor_bank_docs.js?v=20261204"></script>
-  <script src="data/vendor_master_data.js"></script>
+  <script src="data/vendor_master_data.js?v=20261204"></script>
   <script src="data/sub_order_sheets_history.js?v=20261203"></script>
-  <script src="data/sub_order_master.js?v=20261203"></script>
+  <script src="data/sub_order_master.js?v=20261204"></script>
   <script src="lib/pdf.min.js"></script>
 
   <!-- Main Application Script -->
@@ -6626,8 +6628,11 @@ let searchDebounceTimer = null; // [NEW] Debounce timer for real-time search
 // 1-1. Vendor Normalization & Canonical Dictionary
 // ==========================================
 let userVendorRenames = {};
+// normalizeVendorName 결과 캐시 (12만여 행 × 정규식 6회 반복 방지). 명칭 변경 시 초기화
+const _vendorNameCache = new Map();
 
 function loadVendorRenamesFromStorage() {
+  _vendorNameCache.clear();
   try {
     const saved = localStorage.getItem('SNW_VENDOR_RENAMES');
     if (saved) {
@@ -6639,6 +6644,7 @@ function loadVendorRenamesFromStorage() {
 }
 
 function saveVendorRenamesToStorage() {
+  _vendorNameCache.clear();
   try {
     localStorage.setItem('SNW_VENDOR_RENAMES', JSON.stringify(userVendorRenames));
   } catch (e) {
@@ -6827,6 +6833,14 @@ const VENDOR_CANONICAL_EXPLICIT = {
 
 function normalizeVendorName(raw) {
   if (!raw || typeof raw !== 'string') return '';
+  const cached = _vendorNameCache.get(raw);
+  if (cached !== undefined) return cached;
+  const result = _normalizeVendorNameUncached(raw);
+  _vendorNameCache.set(raw, result);
+  return result;
+}
+
+function _normalizeVendorNameUncached(raw) {
   const trimmed = raw.trim();
 
   // 0. Custom vendor rename (raw name check)
@@ -6908,7 +6922,15 @@ function openSuppliesDB() {
   });
 }
 
-async function saveMasterDataToDB(data) {
+// 카테고리별 IndexedDB 저장 키 (소모품은 기존 키 유지 → 기존 저장본 호환)
+const MASTER_DB_KEYS = {
+  consumables: 'current_data',
+  submaterials: 'current_sub_data',
+  rawmaterials: 'current_raw_data'
+};
+
+async function saveMasterDataToDB(data, key) {
+  key = key || 'current_data';
   try {
     const db = await openSuppliesDB();
     if (!db) return false;
@@ -6916,7 +6938,7 @@ async function saveMasterDataToDB(data) {
       const timer = setTimeout(() => resolve(false), 500);
       try {
         const tx = db.transaction(MASTER_STORE_NAME, 'readwrite');
-        tx.objectStore(MASTER_STORE_NAME).put(data, 'current_data');
+        tx.objectStore(MASTER_STORE_NAME).put(data, key);
         tx.oncomplete = () => { clearTimeout(timer); resolve(true); };
         tx.onerror = () => { clearTimeout(timer); resolve(false); };
       } catch (e) {
@@ -6930,7 +6952,8 @@ async function saveMasterDataToDB(data) {
   }
 }
 
-async function loadMasterDataFromDB() {
+async function loadMasterDataFromDB(key) {
+  key = key || 'current_data';
   try {
     const db = await openSuppliesDB();
     if (!db) return null;
@@ -6941,7 +6964,7 @@ async function loadMasterDataFromDB() {
       }, 200);
       try {
         const tx = db.transaction(MASTER_STORE_NAME, 'readonly');
-        const req = tx.objectStore(MASTER_STORE_NAME).get('current_data');
+        const req = tx.objectStore(MASTER_STORE_NAME).get(key);
         req.onsuccess = () => { clearTimeout(timer); resolve(req.result || null); };
         req.onerror = () => { clearTimeout(timer); resolve(null); };
       } catch (e) {
@@ -6963,7 +6986,8 @@ async function clearMasterDataDB() {
       const timer = setTimeout(() => resolve(false), 300);
       try {
         const tx = db.transaction(MASTER_STORE_NAME, 'readwrite');
-        tx.objectStore(MASTER_STORE_NAME).delete('current_data');
+        const store = tx.objectStore(MASTER_STORE_NAME);
+        Object.values(MASTER_DB_KEYS).forEach(k => store.delete(k));
         tx.oncomplete = () => { clearTimeout(timer); resolve(true); };
         tx.onerror = () => { clearTimeout(timer); resolve(false); };
       } catch (e) {
@@ -7699,7 +7723,7 @@ function printCurrentBankDoc() {
           <div class="print-page" style="${idx > 0 ? 'page-break-before: always; margin-top: 24px;' : ''}">
             <div class="header">
               <div class="title">📄 거래처 통장사본 — ${escapeHtml(doc.vendor)}</div>
-              <div class="meta">월마감 제출 증빙 서류 | 출력일: ${new Date().toISOString().substring(0, 10)}${numPages > 1 ? ` (${idx + 1}/${numPages})` : ''}</div>
+              <div class="meta">월마감 제출 증빙 서류 | 출력일: ${todayLocal()}${numPages > 1 ? ` (${idx + 1}/${numPages})` : ''}</div>
             </div>
             <div class="doc-container">
               <img src="${src}" />
@@ -7782,7 +7806,7 @@ function printCurrentBankDoc() {
       <body>
         <div class="header">
           <div class="title">📄 거래처 통장사본 — ${escapeHtml(doc.vendor)}</div>
-          <div class="meta">월마감 제출 증빙 서류 | 출력일: ${new Date().toISOString().substring(0, 10)}</div>
+          <div class="meta">월마감 제출 증빙 서류 | 출력일: ${todayLocal()}</div>
         </div>
         <div class="doc-container">
           <img src="${encodedPath}" onload="window.print();" />
@@ -7907,8 +7931,8 @@ function renderAllBankDocsGrid(entries) {
         ${contactText ? `<div style="font-size: 0.72rem; color: #2563eb; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${contactText}</div>` : ''}
       </div>
       <div style="display: flex; gap: 6px; border-top: 1px solid var(--card-border, #f1f5f9); padding-top: 8px; margin-top: 4px;">
-        <button class="btn btn-sm btn-outline" style="flex: 1; font-weight: 700; color: #166534; border-color: #86efac; background: #f0fdf4; padding: 4px;" onclick="openBankDocModal('${escapeHtml(doc.vendor)}')">👁️ 열람</button>
-        <button class="btn btn-sm btn-outline" style="flex: 1; font-weight: 600; padding: 4px;" onclick="printBankDocByVendor('${escapeHtml(doc.vendor)}')">🖨️ 인쇄</button>
+        <button class="btn btn-sm btn-outline" style="flex: 1; font-weight: 700; color: #166534; border-color: #86efac; background: #f0fdf4; padding: 4px;" onclick="openBankDocModal(${jsArg(doc.vendor)})">👁️ 열람</button>
+        <button class="btn btn-sm btn-outline" style="flex: 1; font-weight: 600; padding: 4px;" onclick="printBankDocByVendor(${jsArg(doc.vendor)})">🖨️ 인쇄</button>
       </div>
     `;
     gridEl.appendChild(card);
@@ -8726,7 +8750,7 @@ function renderVendorSidebar() {
   sortedVendors.forEach(v => {
     const rawList = Array.from(vendorRawMap[v] || [v]);
     const isMerged = rawList.length > 1;
-    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #4338ca; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${rawList.join(', ')}">통합 ${rawList.length}</span>` : '';
+    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #4338ca; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${escapeHtml(rawList.join(', '))}">통합 ${rawList.length}</span>` : '';
 
     const li = document.createElement('li');
     li.className = 'vendor-item' + (selectedVendor === v ? ' active' : '');
@@ -8849,6 +8873,10 @@ function sortFilteredData() {
     } else {
       valA = (valA || '').toString();
       valB = (valB || '').toString();
+      if (sortColumnIndex === 0) { // 날짜(YYYY-MM-DD)는 단순 비교가 localeCompare보다 수 배 빠름
+        const d = valA < valB ? -1 : (valA > valB ? 1 : 0);
+        return sortAscending ? d : -d;
+      }
       return sortAscending ? valA.localeCompare(valB) : valB.localeCompare(valA);
     }
   });
@@ -8912,7 +8940,7 @@ function renderTable() {
       : escapeHtml(rawV);
 
     tr.innerHTML = `
-      <td class="col-date">${row[0]}</td>
+      <td class="col-date">${escapeHtml(row[0])}</td>
       <td class="col-vendor" style="font-weight: 600;">${vendorDisplay}</td>
       <td class="item-spec-cell">
         <div class="m-card-top">
@@ -8921,7 +8949,7 @@ function renderTable() {
         </div>
         <div class="m-card-meta">
           <span>🏢 ${vendorDisplay}</span>
-          <span>📅 ${row[0]}</span>
+          <span>📅 ${escapeHtml(row[0])}</span>
         </div>
       </td>
       <td class="col-qty text-right"><span class="m-label">수량: </span><span class="qty-value">${formatNumber(row[4])}개</span></td>
@@ -9085,7 +9113,7 @@ function assignPriceTrends(dataset) {
 
   const indices = new Array(dataset.length);
   for (let i = 0; i < dataset.length; i++) indices[i] = i;
-  indices.sort((a, b) => (dataset[a][0] || '').localeCompare(dataset[b][0] || ''));
+  indices.sort((a, b) => { const x = dataset[a][0] || '', y = dataset[b][0] || ''; return x < y ? -1 : (x > y ? 1 : 0); });
 
   const itemLastPrice = new Map();
 
@@ -9284,6 +9312,14 @@ function initModalCloseHandlers() {
       const allBankModal = document.getElementById('allBankDocsModal');
       if (allBankModal && allBankModal.classList.contains('show')) {
         closeAllBankDocsModal();
+      }
+      const cloudModal = document.getElementById('cloudDeltaModal');
+      if (cloudModal && cloudModal.classList.contains('show') && typeof closeCloudDeltaModal === 'function') {
+        closeCloudDeltaModal();
+      }
+      const histModal = document.getElementById('subOrderHistoryModal');
+      if (histModal && histModal.style.display !== 'none' && typeof window.closeSubOrderHistoryModal === 'function') {
+        window.closeSubOrderHistoryModal();
       }
     }
   });
@@ -10086,13 +10122,13 @@ function renderPivotView() {
 
     const rowStyle = isSelected ? 'background: #eff6ff; border-left: 4px solid var(--primary); font-weight: 700;' : '';
     const activeBadge = isSelected ? '<span style="font-size: 0.72rem; color: #1e40af; margin-left: 5px; background: #dbeafe; padding: 1px 6px; border-radius: 4px; font-weight: 700;">선택됨</span>' : '';
-    const mergedBadge = isMerged ? `<span style="font-size: 0.68rem; color: #3730a3; margin-left: 4px; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-weight: 600;" title="통합된 원본 명칭 (${rawNames.length}개): ${rawNames.join(', ')}">통합 ${rawNames.length}</span>` : '';
+    const mergedBadge = isMerged ? `<span style="font-size: 0.68rem; color: #3730a3; margin-left: 4px; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-weight: 600;" title="통합된 원본 명칭 (${rawNames.length}개): ${escapeHtml(rawNames.join(', '))}">통합 ${rawNames.length}</span>` : '';
 
     bodyHtml += `
       <tr style="${rowStyle}">
-        <td style="cursor: pointer; color: var(--primary); font-weight: 600;" onclick="toggleTrendVendor('${v}')" title="클릭하여 ${v} 월별 추이 그래프 보기${isMerged ? ' (통합: ' + rawNames.join(', ') + ')' : ''}">
-          <span>${v}</span>${mergedBadge}${activeBadge}
-          <a href="javascript:void(0)" onclick="event.stopPropagation(); filterByVendorFromPivot('${v}')" title="상세 검색 탭에서 ${v} 내역 보기" style="margin-left: 6px; font-size: 0.72rem; text-decoration: none; opacity: 0.65;">🔍</a>
+        <td style="cursor: pointer; color: var(--primary); font-weight: 600;" onclick="toggleTrendVendor(${jsArg(v)})" title="클릭하여 ${escapeHtml(v)} 월별 추이 그래프 보기${isMerged ? ' (통합: ' + escapeHtml(rawNames.join(', ')) + ')' : ''}">
+          <span>${escapeHtml(v)}</span>${mergedBadge}${activeBadge}
+          <a href="javascript:void(0)" onclick="event.stopPropagation(); filterByVendorFromPivot(${jsArg(v)})" title="상세 검색 탭에서 ${escapeHtml(v)} 내역 보기" style="margin-left: 6px; font-size: 0.72rem; text-decoration: none; opacity: 0.65;">🔍</a>
         </td>
         ${colsHtml}
         <td class="text-right" style="font-weight: 700; background: #f8fafc; color: ${periodHeaderBg};">${formatNumber(rowSum)}</td>
@@ -10227,7 +10263,7 @@ function render1YearRanking(sortedMonths, currentDataset) {
     tr.innerHTML = `
       <td class="text-center" style="font-weight: 700;">${idx + 1}</td>
       <td style="font-weight: 600; color: var(--primary);">
-        ${r.vendor}
+        ${escapeHtml(r.vendor)}
         ${isMerged ? `<span style="font-size: 0.68rem; color: #3730a3; background: #e0e7ff; padding: 1px 4px; border-radius: 3px; font-weight: 600; margin-left: 3px;">통합 ${rawNames.length}</span>` : ''}
         ${isSelected ? '<span style="font-size: 0.72rem; color: #1e40af; background: #dbeafe; padding: 1px 4px; border-radius: 3px; margin-left: 3px;">선택됨</span>' : ''}
       </td>
@@ -10864,9 +10900,9 @@ function renderClosingView() {
   sortedV.forEach(v => {
     const rawList = Array.from(monthlyRawMap[v] || [v]);
     const isMerged = rawList.length > 1;
-    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #4338ca; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${rawList.join(', ')}">통합 ${rawList.length}</span>` : '';
+    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #4338ca; background: #e0e7ff; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${escapeHtml(rawList.join(', '))}">통합 ${rawList.length}</span>` : '';
     const hasBankDoc = typeof getVendorBankDoc === 'function' ? getVendorBankDoc(v) : null;
-    const bankBadge = hasBankDoc ? `<span title="통장사본 등록됨 (${hasBankDoc.ext.toUpperCase()})" onclick="event.stopPropagation(); openBankDocModal('${escapeHtml(v)}')" style="cursor: pointer; background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 0.68rem; padding: 1px 4px; border-radius: 3px; margin-left: 4px; font-weight: 600;">통장📄</span>` : '';
+    const bankBadge = hasBankDoc ? `<span title="통장사본 등록됨 (${hasBankDoc.ext.toUpperCase()})" onclick="event.stopPropagation(); openBankDocModal(${jsArg(v)})" style="cursor: pointer; background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 0.68rem; padding: 1px 4px; border-radius: 3px; margin-left: 4px; font-weight: 600;">통장📄</span>` : '';
 
     const li = document.createElement('li');
     li.className = 'vendor-item' + (currentClosingVendor === v ? ' active' : '');
@@ -10966,6 +11002,40 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+// 사이트 로그아웃 (웹 배포 주소에서만 표시). 공용 PC에 남지 않도록 오프라인 캐시도 함께 삭제
+async function logoutSite() {
+  if (!confirm('로그아웃하시겠습니까?\n(이 기기에 저장된 오프라인 캐시도 함께 삭제됩니다)')) return;
+  try {
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => k.startsWith('snw-pwa-')).map(k => caches.delete(k)));
+    }
+  } catch (e) { console.warn('cache clear failed:', e); }
+  location.href = '/__logout';
+}
+(function initLogoutButton() {
+  const btn = document.getElementById('logoutBtn');
+  if (btn && location.protocol === 'https:' && location.hostname.endsWith('workers.dev')) btn.style.display = '';
+})();
+
+// 검색창 입력 디바운스 (부자재·원자재 4만여 행을 키 입력마다 재필터링하지 않도록 250ms 대기)
+const _debounceTimers = new Map();
+function debouncedFilter(fn, delay) {
+  clearTimeout(_debounceTimers.get(fn));
+  _debounceTimers.set(fn, setTimeout(() => { _debounceTimers.delete(fn); fn(); }, delay || 250));
+}
+
+// 오늘 날짜(YYYY-MM-DD, 기기 현지시간 기준). toISOString()은 UTC라 한국시간 00~09시에 하루 전 날짜가 됨
+function todayLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// 인라인 onclick="fn(${jsArg(x)})" 용: 따옴표·특수문자가 있어도 안전한 JS 문자열 리터럴 생성
+function jsArg(str) {
+  return escapeHtml(JSON.stringify(str == null ? '' : String(str)));
 }
 
 function openReportEditModal() {
@@ -11098,7 +11168,7 @@ function onEditRowQtyPrice(index, colIndex, value) {
 
 function addReportEditRow() {
   const ym = currentClosingMonth;
-  const defDate = ym ? `${ym}-01` : new Date().toISOString().substring(0, 10);
+  const defDate = ym ? `${ym}-01` : todayLocal();
   const vendor = currentClosingVendor || '';
   editingReportRows.push([defDate, vendor, '', '', 1, 0, 0, '']);
   renderReportEditTable();
@@ -11281,7 +11351,7 @@ function renderPrintableReport() {
     if (docIdEl) docIdEl.textContent = `${parts[0]}${parts[1]}-${currentClosingVendor ? currentClosingVendor.substring(0, 3) : 'ALL'}`;
   }
   const printDateEl = document.getElementById('reportPrintDate');
-  if (printDateEl) printDateEl.textContent = new Date().toISOString().substring(0, 10);
+  if (printDateEl) printDateEl.textContent = todayLocal();
 
   // Check if customized data exists for this month & vendor
   const cacheKey = `${ym}|${currentClosingVendor || 'ALL'}`;
@@ -11782,7 +11852,7 @@ function renderVendorMgmtTable() {
     const bankDoc = typeof getVendorBankDoc === 'function' ? getVendorBankDoc(v) : null;
     const bankCell = bankDoc ? `
       <td class="text-center" style="white-space: nowrap;">
-        <button class="btn btn-sm" onclick="openBankDocModal('${escapeHtml(v)}')" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:700; padding:2px 7px; border-radius:4px; font-size:0.75rem;" title="${escapeHtml(bankDoc.fileName)} (${bankDoc.size})">
+        <button class="btn btn-sm" onclick="openBankDocModal(${jsArg(v)})" style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:700; padding:2px 7px; border-radius:4px; font-size:0.75rem;" title="${escapeHtml(bankDoc.fileName)} (${bankDoc.size})">
           📄 사본 (${bankDoc.ext.toUpperCase()})
         </button>
       </td>
@@ -11847,8 +11917,8 @@ function renderVendorMgmtTable() {
       ${bankCell}
       <td style="color: var(--slate-700); font-size: 0.84rem; white-space: normal; word-break: keep-all; min-width: 280px; line-height: 1.45;" title="${escapeHtml(info.remarks || '')}">${info.remarks ? escapeHtml(info.remarks) : '<span style="color:#aaa;">-</span>'}</td>
       <td class="text-center" style="white-space: nowrap;">
-        <button class="btn btn-sm btn-outline" onclick="editVendor('${escapeHtml(v)}')">수정</button>
-        <button class="btn btn-sm btn-outline" style="color: var(--danger); border-color: #fca5a5; margin-left: 4px;" onclick="deleteVendor('${escapeHtml(v)}')">삭제</button>
+        <button class="btn btn-sm btn-outline" onclick="editVendor(${jsArg(v)})">수정</button>
+        <button class="btn btn-sm btn-outline" style="color: var(--danger); border-color: #fca5a5; margin-left: 4px;" onclick="deleteVendor(${jsArg(v)})">삭제</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -12023,7 +12093,7 @@ function loadVendorIntoEditFields(v) {
     const bankDoc = typeof getVendorBankDoc === 'function' ? getVendorBankDoc(v) : null;
     if (qDoc) {
       if (bankDoc) {
-        qDoc.innerHTML = `<span style="color:#166534; font-weight:700;">✅ 등록됨 (${bankDoc.ext.toUpperCase()}, ${bankDoc.size})</span> <button type="button" class="btn btn-sm" onclick="openBankDocModal('${escapeHtml(v)}')" style="margin-left:6px; padding:1px 8px; font-size:0.72rem; background:#dcfce7; color:#166534; border:1px solid #86efac; border-radius:4px; font-weight:700;">👁️ 열람</button>`;
+        qDoc.innerHTML = `<span style="color:#166534; font-weight:700;">✅ 등록됨 (${bankDoc.ext.toUpperCase()}, ${bankDoc.size})</span> <button type="button" class="btn btn-sm" onclick="openBankDocModal(${jsArg(v)})" style="margin-left:6px; padding:1px 8px; font-size:0.72rem; background:#dcfce7; color:#166534; border:1px solid #86efac; border-radius:4px; font-weight:700;">👁️ 열람</button>`;
       } else {
         qDoc.innerHTML = '<span style="color:#94a3b8;">미등록</span>';
       }
@@ -12493,7 +12563,7 @@ function renderPastedSpreadsheetTable() {
     tr.style.borderBottom = '1px solid var(--card-border)';
     tr.innerHTML = `
       <td style="text-align: center; font-weight: 600; color: var(--text-muted); padding: 4px;">${idx + 1}</td>
-      <td style="padding: 2px 4px;"><input type="date" class="excel-cell-input" value="${r[0] || ''}" oninput="onPastedCellChange(${idx}, 0, this.value)"></td>
+      <td style="padding: 2px 4px;"><input type="date" class="excel-cell-input" value="${escapeHtml(r[0] || '')}" oninput="onPastedCellChange(${idx}, 0, this.value)"></td>
       <td style="padding: 2px 4px;"><input type="text" class="excel-cell-input" value="${escapeHtml(r[1] || '')}" placeholder="거래처" oninput="onPastedCellChange(${idx}, 1, this.value)"></td>
       <td style="padding: 2px 4px;"><input type="text" class="excel-cell-input" value="${escapeHtml(r[2] || '')}" placeholder="품명" oninput="onPastedCellChange(${idx}, 2, this.value)"></td>
       <td style="padding: 2px 4px;"><input type="text" class="excel-cell-input" value="${escapeHtml(r[3] || '')}" placeholder="규격" oninput="onPastedCellChange(${idx}, 3, this.value)"></td>
@@ -12539,7 +12609,7 @@ function onPastedQtyPriceChange(idx, col, val) {
 }
 
 function addPastedSpreadsheetRow() {
-  const today = new Date().toISOString().substring(0, 10);
+  const today = todayLocal();
   pastedSpreadsheetRows.unshift([today, '', '', '', 1, 0, 0, '']);
   renderPastedSpreadsheetTable();
 }
@@ -12555,54 +12625,6 @@ function clearPastedSpreadsheet() {
     pastedSpreadsheetRows = [];
     renderPastedSpreadsheetTable();
   }
-}
-
-// ==========================================
-// ☁️ Cloudflare D1 (SQLite) Cloud Sync Engine
-// ==========================================
-window._cloudDeltaCount = 0;
-window._cloudDeltaRows = [];
-
-function getRowDedupKey(r) {
-  if (!r) return '';
-  return [
-    String(r[0] || '').trim(),
-    String(r[1] || '').trim(),
-    String(r[2] || '').trim(),
-    String(r[3] || '').trim(),
-    Number(r[4]) || 0,
-    Number(r[5]) || 0,
-    Number(r[6]) || 0,
-    String(r[7] || '').trim()
-  ].join('|');
-}
-
-function getSavedAdminPin() {
-  try { return localStorage.getItem('SNW_CLOUD_ADMIN_PIN') || ''; } catch (e) { return ''; }
-}
-
-function setSavedAdminPin(pin) {
-  try {
-    if (pin) localStorage.setItem('SNW_CLOUD_ADMIN_PIN', pin);
-    else localStorage.removeItem('SNW_CLOUD_ADMIN_PIN');
-  } catch (e) {}
-}
-
-function configureCloudAdminPin() {
-  const cur = getSavedAdminPin();
-  const next = prompt(
-    'Cloudflare D1 클라우드 DB에 데이터를 저장/삭제할 때 사용할 관리자 비밀번호(ADMIN_PIN)를 입력하세요.\n(Cloudflare Worker 설정의 ADMIN_PIN 값과 동일해야 하며, 기기에 1회 저장됩니다.)',
-    cur
-  );
-  if (next === null) return;
-  const trimmed = next.trim();
-  if (!trimmed) {
-    setSavedAdminPin('');
-    showToast('저장된 관리자 PIN이 삭제되었습니다.', 'info');
-    return;
-  }
-  setSavedAdminPin(trimmed);
-  showToast('🔑 관리자 PIN이 이 기기에 저장되었습니다.', 'success');
 }
 
 // ==========================================
@@ -13138,14 +13160,33 @@ async function applyPastedData(mode) {
     else if (targetCat === 'submaterials') subData = uniqueRows.concat(subData);
     else if (targetCat === 'rawmaterials') rawData = uniqueRows.concat(rawData);
   } else if (mode === 'replace') {
-    const msg = `⚠️ 주의: 기존 소모품 데이터(${formatNumber(allData.length)}건)를 모두 지우고,\n현재 붙여넣은 ${formatNumber(validRows.length)}건으로 전체 교체하시겠습니까?`;
+    const msg = `⚠️ 주의: 기존 ${catNameKo} 데이터(${formatNumber(targetArr.length)}건)를 모두 지우고,\n현재 붙여넣은 ${formatNumber(validRows.length)}건으로 전체 교체하시겠습니까?`;
     if (!confirm(msg)) return;
-    allData = validRows;
+    const normalized = validRows.map(r => isMat ? (r.length >= 9 ? r : [...r, '']) : r.slice(0, 8));
+    if (targetCat === 'consumables') allData = normalized;
+    else if (targetCat === 'submaterials') subData = normalized;
+    else if (targetCat === 'rawmaterials') rawData = normalized;
   }
-  
-  await saveMasterDataToDB(allData);
-  window._isUsingLocalDB = true;
-  
+
+  // 대상 카테고리 데이터를 카테고리별 키로 영구 저장 (기존: 항상 소모품만 저장되어 부자재/원자재 유실)
+  const savedArr = targetCat === 'submaterials' ? subData : (targetCat === 'rawmaterials' ? rawData : allData);
+  const saved = await saveMasterDataToDB(savedArr, MASTER_DB_KEYS[targetCat] || 'current_data');
+  if (!saved) showToast('⚠️ 브라우저 저장소(IndexedDB)에 저장하지 못했습니다. 새로고침 시 반영 내용이 사라질 수 있습니다.', 'warning');
+  if (targetCat === 'consumables') window._isUsingLocalDB = true;
+
+  if (targetCat === 'submaterials') {
+    try { assignPriceTrends(subData); } catch (e) { console.error(e); }
+    try { subDatalistsPopulated = false; populateSubDatalists(); } catch (e) { console.error(e); }
+    try { applySubFilters(); renderSubVendorSidebar(); } catch (e) { console.error(e); }
+  } else if (targetCat === 'rawmaterials') {
+    try { assignPriceTrends(rawData); } catch (e) { console.error(e); }
+    try { rawDatalistsPopulated = false; populateRawDatalists(); } catch (e) { console.error(e); }
+    try { applyRawFilters(); renderRawVendorSidebar(); } catch (e) { console.error(e); }
+  } else {
+    try { assignPriceTrends(allData); } catch (e) { console.error(e); }
+  }
+  cachedAllCombinedData = null;
+
   loadStoredVendors();
   initDateFilters();
   populateSuppliesDatalists(true);
@@ -13310,13 +13351,13 @@ function exportDataJsFile() {
 // ==========================================
 function exportCurrentTableToCSV() {
   const headers = ['입고일자', '업체명', '품명', '규격', '수량', '단가', '공급가액', '비고'];
-  exportToCSV(headers, filteredData, `소모품_검색결과_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, filteredData, `소모품_검색결과_${todayLocal()}.csv`);
   showToast('검색 결과 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
 function exportFullDataToCSV() {
   const headers = ['입고일자', '업체명', '품명', '규격', '수량', '단가', '공급가액', '비고'];
-  exportToCSV(headers, allData, `소모품_전체데이터_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, allData, `소모품_전체데이터_${todayLocal()}.csv`);
   showToast('전체 데이터 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
@@ -13325,7 +13366,7 @@ function exportItemHistoryToCSV() {
   const rows = currentItemHistory.map(r => [r[0], r[1], r[4], r[5], r[6], r[7] || '']);
   const itemTitle = document.getElementById('modalItemFullName').textContent.replace(/[\\/:*?"<>|]/g, '_');
   const vendorPrefix = currentDetailVendor ? (currentDetailVendor + '_') : '';
-  exportToCSV(headers, rows, `품목이력_${vendorPrefix}${itemTitle}_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `품목이력_${vendorPrefix}${itemTitle}_${todayLocal()}.csv`);
   showToast('품목 이력 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
@@ -13413,7 +13454,7 @@ function exportVendorsToCSV() {
     }
     return [v, cats, info.contact || '', info.phone || '', info.email || '', info.manager || '', info.remarks || '', vTotals[v] || 0];
   });
-  exportToCSV(headers, rows, `거래처목록_통합_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `거래처목록_통합_${todayLocal()}.csv`);
   showToast('통합 거래처 목록 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
@@ -13470,7 +13511,7 @@ function exportPivotToCSV() {
   const catNames = { all: '전체통합', consumables: '소모품', submaterials: '부자재', rawmaterials: '원자재' };
   const catName = catNames[cat] || '통합';
   const cleanPeriod = periodText.replace(/[^0-9a-zA-Z가-힣]/g, '');
-  exportToCSV(headers, rows, `거래처별매입추이_${catName}_${cleanPeriod}_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `거래처별매입추이_${catName}_${cleanPeriod}_${todayLocal()}.csv`);
   showToast(`[${catName} / ${periodText}] 매입추이 CSV 파일이 다운로드되었습니다.`, 'success');
 }
 
@@ -13631,7 +13672,7 @@ function exportPivotToExcelWithChart() {
 
   const blob = new Blob([excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const cleanPeriod = periodText.replace(/[^0-9a-zA-Z가-힣]/g, '');
-  const filename = `거래처별매입추이_${catLabel}_${cleanPeriod}_${currentTrendVendor || '전체'}_${new Date().toISOString().substring(0,10)}.xls`;
+  const filename = `거래처별매입추이_${catLabel}_${cleanPeriod}_${currentTrendVendor || '전체'}_${todayLocal()}.xls`;
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);
@@ -13699,7 +13740,7 @@ function downloadPivotChartImage() {
   const cleanPeriod = periodText.replace(/[^0-9a-zA-Z가-힣]/g, '');
 
   const link = document.createElement('a');
-  link.download = `매입추이그래프_${cleanPeriod}_${vendorName}_${new Date().toISOString().substring(0,10)}.png`;
+  link.download = `매입추이그래프_${cleanPeriod}_${vendorName}_${todayLocal()}.png`;
   link.href = offCanvas.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();
@@ -13799,7 +13840,11 @@ function exportToCSV(headers, rows, filename) {
 
 function escapeCSVField(val) {
   if (val === null || val === undefined) return '';
-  const str = val.toString();
+  let str = val.toString();
+  // 엑셀 수식 주입 방지: =,+,-,@ 로 시작하는 텍스트(숫자 제외)는 앞에 ' 를 붙여 문자로 처리
+  if (typeof val === 'string' && /^[=+\-@\t\r]/.test(str) && !/^[-+]?\d[\d,]*(\.\d+)?$/.test(str)) {
+    str = "'" + str;
+  }
   if (str.includes(',') || str.includes('"') || str.includes('\n')) {
     return '"' + str.replace(/"/g, '""') + '"';
   }
@@ -13919,7 +13964,7 @@ function showToast(message, type) {
   else if (type === 'error') icon = '❌';
   else if (type === 'warning') icon = '⚠️';
 
-  toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+  toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
   container.appendChild(toast);
 
   // Auto-remove after 3 seconds
@@ -13951,10 +13996,18 @@ function initKeyboardShortcuts() {
       }
     }
 
-    // Ctrl+E → export CSV
+    // Ctrl+E → 현재 탭(소모품/부자재/원자재)의 검색 결과 CSV 내보내기
     if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
-      e.preventDefault();
-      exportCurrentTableToCSV();
+      const activeTab = document.querySelector('.tab-content.active');
+      const tabId = activeTab ? activeTab.id : '';
+      if (tabId === 'tab-sub' && typeof exportSubToCSV === 'function') {
+        e.preventDefault(); exportSubToCSV();
+      } else if (tabId === 'tab-raw' && typeof exportRawToCSV === 'function') {
+        e.preventDefault(); exportRawToCSV();
+      } else if (tabId === 'tab-search') {
+        e.preventDefault(); exportCurrentTableToCSV();
+      }
+      // 그 외 탭에서는 브라우저 기본 동작 유지
     }
   });
 
@@ -14532,7 +14585,7 @@ function exportScrapToCSV() {
     item.hss || 0,
     `https://allmetal.co.kr/bbs/board.php?bo_table=price&wr_id=${item.id}`
   ]);
-  exportToCSV(headers, rows, `올메탈_폐초경_폐팁_시세이력_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `올메탈_폐초경_폐팁_시세이력_${todayLocal()}.csv`);
   showToast('올메탈 폐초경 시세 이력 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
@@ -14678,6 +14731,29 @@ function initSubMaterials() {
   populateSubDatalists();
   applySubFilters();
   renderSubVendorSidebar();
+  restoreLocalCategoryData('submaterials');
+}
+
+// 로컬(file://) 모드에서 데이터 동기화 탭으로 반영한 부자재/원자재 저장본 복원
+// (웹 모드는 클라우드 DB가 기준이므로 적용하지 않음)
+function restoreLocalCategoryData(cat) {
+  if (location.protocol.startsWith('http')) return;
+  loadMasterDataFromDB(MASTER_DB_KEYS[cat]).then(saved => {
+    if (!saved || !Array.isArray(saved) || saved.length === 0) return;
+    if (cat === 'submaterials') {
+      subData = saved;
+      try { assignPriceTrends(subData); } catch (e) { console.error(e); }
+      try { subDatalistsPopulated = false; populateSubDatalists(); } catch (e) { console.error(e); }
+      try { applySubFilters(); renderSubVendorSidebar(); } catch (e) { console.error(e); }
+    } else if (cat === 'rawmaterials') {
+      rawData = saved;
+      try { assignPriceTrends(rawData); } catch (e) { console.error(e); }
+      try { rawDatalistsPopulated = false; populateRawDatalists(); } catch (e) { console.error(e); }
+      try { applyRawFilters(); renderRawVendorSidebar(); } catch (e) { console.error(e); }
+    }
+    cachedAllCombinedData = null;
+    try { updateSyncInfo(); updateLiveCountBadges(); } catch (e) {}
+  }).catch(e => console.error('restoreLocalCategoryData error:', e));
 }
 
 function populateSubDatalists() {
@@ -14846,6 +14922,7 @@ function sortSubDataArray() {
 
     va = (va !== null && va !== undefined) ? String(va) : '';
     vb = (vb !== null && vb !== undefined) ? String(vb) : '';
+    if (col === 0) { const d = va < vb ? -1 : (va > vb ? 1 : 0); return asc ? d : -d; } // 날짜 단순 비교
     return asc ? va.localeCompare(vb) : vb.localeCompare(va);
   });
 }
@@ -14896,8 +14973,8 @@ function renderSubTable() {
     const matBadge = row[8] ? `<span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.75rem; font-weight:700;">${escapeHtml(row[8])}</span>` : '<span style="color:#aaa;">-</span>';
     
     rowsHtml.push(`
-      <tr onclick="openItemDetail('${escapeHtml(row[1])}', '${escapeHtml(row[2])}', '${escapeHtml(row[3] || '')}', 'submaterials', '${escapeHtml(row[8] || '')}')" style="cursor: pointer;">
-        <td class="col-date">${row[0]}</td>
+      <tr onclick="openItemDetail(${jsArg(row[1])}, ${jsArg(row[2])}, ${jsArg(row[3] || '')}, 'submaterials', ${jsArg(row[8] || '')})" style="cursor: pointer;">
+        <td class="col-date">${escapeHtml(row[0])}</td>
         <td class="col-vendor" style="font-weight: 600;">${escapeHtml(row[1])}</td>
         <td class="item-spec-cell">
           <div class="m-card-top">
@@ -14907,7 +14984,7 @@ function renderSubTable() {
           </div>
           <div class="m-card-meta">
             <span>🏢 ${escapeHtml(row[1])}</span>
-            <span>📅 ${row[0]}</span>
+            <span>📅 ${escapeHtml(row[0])}</span>
             ${row[7] ? `<span>📝 ${escapeHtml(row[7])}</span>` : ''}
           </div>
         </td>
@@ -15013,9 +15090,9 @@ function renderSubVendorSidebar() {
   vendors.forEach(v => {
     const rawList = Array.from(vRawMap[v] || [v]);
     const isMerged = rawList.length > 1;
-    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #b45309; background: #fef3c7; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${rawList.join(', ')}">통합 ${rawList.length}</span>` : '';
+    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #b45309; background: #fef3c7; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${escapeHtml(rawList.join(', '))}">통합 ${rawList.length}</span>` : '';
 
-    html += `<li class="vendor-item ${selectedSubVendor === v ? 'active' : ''}" onclick="selectSubVendor('${escapeHtml(v)}')">
+    html += `<li class="vendor-item ${selectedSubVendor === v ? 'active' : ''}" onclick="selectSubVendor(${jsArg(v)})">
       <span style="display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
         <span style="overflow: hidden; text-overflow: ellipsis;">${escapeHtml(v)}</span>
         ${mergeBadge}
@@ -15052,7 +15129,7 @@ function renderSubVendorSidebar() {
     majorList.innerHTML = topItems.map((k, idx) => {
       const obj = itemAmts[k];
       return `
-        <li class="major-item" onclick="openItemDetail('${escapeHtml(selectedSubVendor)}', '${escapeHtml(obj.item)}', '${escapeHtml(obj.spec)}', 'submaterials', '${escapeHtml(obj.material || '')}')" style="cursor: pointer;">
+        <li class="major-item" onclick="openItemDetail(${jsArg(selectedSubVendor)}, ${jsArg(obj.item)}, ${jsArg(obj.spec)}, 'submaterials', ${jsArg(obj.material || '')})" style="cursor: pointer;">
           <span class="major-rank">${idx + 1}</span>
           <span class="major-name" title="${escapeHtml(k)}">${escapeHtml(k)}</span>
           <span class="major-amount">${formatCompactCurrency(obj.amount)}</span>
@@ -15076,7 +15153,7 @@ function filterSubVendorSidebarList() {
 function exportSubToCSV() {
   const headers = ['입고일자', '업체명', '품명', '재질', '규격', '수량', '단가', '공급가액', '비고'];
   const rows = filteredSubData.map(r => [r[0], r[1], r[2], r[8] || '', r[3] || '', r[4], r[5], r[6], r[7] || '']);
-  exportToCSV(headers, rows, `부자재_검색결과_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `부자재_검색결과_${todayLocal()}.csv`);
   showToast('부자재 검색 결과 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
@@ -15103,6 +15180,7 @@ function initRawMaterials() {
   populateRawDatalists();
   applyRawFilters();
   renderRawVendorSidebar();
+  restoreLocalCategoryData('rawmaterials');
 }
 
 function populateRawDatalists() {
@@ -15267,6 +15345,7 @@ function sortRawDataArray() {
 
     va = (va !== null && va !== undefined) ? String(va) : '';
     vb = (vb !== null && vb !== undefined) ? String(vb) : '';
+    if (col === 0) { const d = va < vb ? -1 : (va > vb ? 1 : 0); return asc ? d : -d; } // 날짜 단순 비교
     return asc ? va.localeCompare(vb) : vb.localeCompare(va);
   });
 }
@@ -15317,8 +15396,8 @@ function renderRawTable() {
     const matBadge = row[8] ? `<span class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:0.75rem; font-weight:700;">${escapeHtml(row[8])}</span>` : '<span style="color:#aaa;">-</span>';
     
     rowsHtml.push(`
-      <tr onclick="openItemDetail('${escapeHtml(row[1])}', '${escapeHtml(row[2])}', '${escapeHtml(row[3] || '')}', 'rawmaterials', '${escapeHtml(row[8] || '')}')" style="cursor: pointer;">
-        <td class="col-date">${row[0]}</td>
+      <tr onclick="openItemDetail(${jsArg(row[1])}, ${jsArg(row[2])}, ${jsArg(row[3] || '')}, 'rawmaterials', ${jsArg(row[8] || '')})" style="cursor: pointer;">
+        <td class="col-date">${escapeHtml(row[0])}</td>
         <td class="col-vendor" style="font-weight: 600;">${escapeHtml(row[1])}</td>
         <td class="item-spec-cell">
           <div class="m-card-top">
@@ -15328,7 +15407,7 @@ function renderRawTable() {
           </div>
           <div class="m-card-meta">
             <span>🏢 ${escapeHtml(row[1])}</span>
-            <span>📅 ${row[0]}</span>
+            <span>📅 ${escapeHtml(row[0])}</span>
             ${row[7] ? `<span>📝 ${escapeHtml(row[7])}</span>` : ''}
           </div>
         </td>
@@ -15434,9 +15513,9 @@ function renderRawVendorSidebar() {
   vendors.forEach(v => {
     const rawList = Array.from(vRawMap[v] || [v]);
     const isMerged = rawList.length > 1;
-    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #047857; background: #d1fae5; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${rawList.join(', ')}">통합 ${rawList.length}</span>` : '';
+    const mergeBadge = isMerged ? `<span style="font-size: 0.68rem; color: #047857; background: #d1fae5; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-left: 4px;" title="통합된 원본 명칭 (${rawList.length}개): ${escapeHtml(rawList.join(', '))}">통합 ${rawList.length}</span>` : '';
 
-    html += `<li class="vendor-item ${selectedRawVendor === v ? 'active' : ''}" onclick="selectRawVendor('${escapeHtml(v)}')">
+    html += `<li class="vendor-item ${selectedRawVendor === v ? 'active' : ''}" onclick="selectRawVendor(${jsArg(v)})">
       <span style="display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
         <span style="overflow: hidden; text-overflow: ellipsis;">${escapeHtml(v)}</span>
         ${mergeBadge}
@@ -15473,7 +15552,7 @@ function renderRawVendorSidebar() {
     majorList.innerHTML = topItems.map((k, idx) => {
       const obj = itemAmts[k];
       return `
-        <li class="major-item" onclick="openItemDetail('${escapeHtml(selectedRawVendor)}', '${escapeHtml(obj.item)}', '${escapeHtml(obj.spec)}', 'rawmaterials', '${escapeHtml(obj.material || '')}')" style="cursor: pointer;">
+        <li class="major-item" onclick="openItemDetail(${jsArg(selectedRawVendor)}, ${jsArg(obj.item)}, ${jsArg(obj.spec)}, 'rawmaterials', ${jsArg(obj.material || '')})" style="cursor: pointer;">
           <span class="major-rank">${idx + 1}</span>
           <span class="major-name" title="${escapeHtml(k)}">${escapeHtml(k)}</span>
           <span class="major-amount">${formatCompactCurrency(obj.amount)}</span>
@@ -15497,7 +15576,7 @@ function filterRawVendorSidebarList() {
 function exportRawToCSV() {
   const headers = ['입고일자', '업체명', '품명', '재질/강종', '규격', '수량(KG)', '단가', '공급가액', '비고'];
   const rows = filteredRawData.map(r => [r[0], r[1], r[2], r[8] || '', r[3] || '', r[4], r[5], r[6], r[7] || '']);
-  exportToCSV(headers, rows, `원자재_검색결과_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `원자재_검색결과_${todayLocal()}.csv`);
   showToast('원자재 검색 결과 CSV 파일이 다운로드되었습니다.', 'success');
 }
 
@@ -16092,7 +16171,7 @@ function exportPalletRatesToCSV() {
     r.cheonwoo_export || '',
     r.cheonwoo_domestic ? (r.yuseong_domestic - r.cheonwoo_domestic) : '천우 협의'
   ]);
-  exportToCSV(headers, rows, `박스_CBM단가표_유성_천우_${new Date().toISOString().substring(0,10)}.csv`);
+  exportToCSV(headers, rows, `박스_CBM단가표_유성_천우_${todayLocal()}.csv`);
   showToast('CBM 단가표 CSV 파일이 다운로드되었습니다.', 'success');
 }
   </script>

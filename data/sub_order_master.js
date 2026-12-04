@@ -371,7 +371,7 @@ window.renderSubOrderVendorPills = function(filteredList) {
         ? 'background: #2563eb; color: #ffffff; border: 1.5px solid #1d4ed8; box-shadow: 0 1px 3px rgba(37,99,235,0.3);'
         : 'background: var(--input-bg, #ffffff); color: #334155; border: 1px solid var(--input-border, #cbd5e1);'
     }`;
-    pill.innerHTML = `${isActive ? '✓ ' : ''}${v.vendor}`;
+    pill.innerHTML = `${isActive ? '✓ ' : ''}${escapeHTML(v.vendor)}`;
     pill.title = `${v.vendor} (${v.category || ''})`;
     pill.onclick = () => {
       const select = document.getElementById('subOrderVendorSelect');
@@ -416,7 +416,7 @@ window.renderVendorSearchResultsDropdown = function(filteredList, query) {
   list.forEach(v => {
     const isCurrent = (v.vendor === window.currentSubOrderVendor);
     html += `
-      <div class="suborder-search-item" onclick="onSubOrderSelectFromDropdown('${escapeHTML(v.vendor)}')" style="padding: 7px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.15s; ${
+      <div class="suborder-search-item" onclick="onSubOrderSelectFromDropdown(${escapeHTML(JSON.stringify(String(v.vendor == null ? '' : v.vendor)))})" style="padding: 7px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.15s; ${
         isCurrent
           ? 'background: rgba(37, 99, 235, 0.12); border: 1.5px solid #2563eb;'
           : 'background: var(--input-bg, #ffffff); border: 1px solid transparent;'
@@ -1605,7 +1605,7 @@ window.renderSubOrderQuickChips = function(target) {
     chip.type = 'button';
     chip.className = 'btn btn-sm';
     chip.style.cssText = 'font-size: 0.74rem; padding: 3px 8px; border-radius: 6px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.3); color: #3b82f6; font-weight: 600; cursor: pointer; white-space: nowrap;';
-    chip.innerHTML = `+ ${item.name} <span style="opacity:0.75; font-size:0.7rem;">(${item.spec})</span>`;
+    chip.innerHTML = `+ ${escapeHTML(item.name)} <span style="opacity:0.75; font-size:0.7rem;">(${escapeHTML(item.spec)})</span>`;
     chip.onclick = () => {
       window.addSubOrderItem({
         name: item.name,

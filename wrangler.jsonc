@@ -5,7 +5,9 @@
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": ".",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // 정적 파일(통장사본·data 포함)도 worker.js의 비밀번호 확인을 먼저 거치도록 함
+    "run_worker_first": true
   },
   "d1_databases": [
     {

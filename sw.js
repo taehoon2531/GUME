@@ -2,7 +2,7 @@
 // ===================================================================
 // (주)에스앤더블류 구매 관리 대시보드 — Service Worker (PWA)
 // ===================================================================
-const CACHE_NAME = 'snw-pwa-v7.13';
+const CACHE_NAME = 'snw-pwa-v7.14';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -77,7 +77,10 @@ self.addEventListener('fetch', event => {
       })
       .catch(() => {
         // Fallback to cache if network fails
-        return caches.match(req).then(cachedResponse => {
+        // ?v= 캐시버스터가 다른 경우(프리캐시는 쿼리 없음)에도 오프라인에서 찾을 수 있도록 ignoreSearch 재시도
+        return caches.match(req)
+          .then(r => r || caches.match(req, { ignoreSearch: true }))
+          .then(cachedResponse => {
           if (cachedResponse) {
             return cachedResponse;
           }

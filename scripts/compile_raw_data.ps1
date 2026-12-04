@@ -11,10 +11,16 @@
 #   재질(4) → 재질 (row[8])
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path (Join-Path $projectRoot "index.html"))) { $projectRoot = $PSScriptRoot }
 $txtPath = Join-Path $projectRoot "raw_data\원자재.txt"
 $outPath = Join-Path $projectRoot "data\raw_data.js"
+
+if (-not (Test-Path $txtPath)) {
+    Write-Host "[중단] 원본 파일이 없습니다: $txtPath (기존 raw_data.js는 변경하지 않음)" -ForegroundColor Red
+    exit 1
+}
 
 Write-Host "Reading source file: $txtPath"
 $lines = [System.IO.File]::ReadAllLines($txtPath, [System.Text.Encoding]::UTF8)
@@ -60,7 +66,7 @@ for ($i = 1; $i -lt $lines.Count; $i++) {
     [long]::TryParse($amountStr, [ref]$amount) | Out-Null
     
     $itemCode = $f[2].Trim().Replace('\', '\\').Replace("'", "\'")
-    $unit = $f[7].Trim()
+    $unit = $f[7].Trim().Replace('\', '\\').Replace("'", "\'")
     $remark = if ($itemCode -and $unit) { "$itemCode ($unit)" } elseif ($itemCode) { $itemCode } else { $unit }
     
     # 중복 체크 (1번 원칙: 일자 + 업체 + 품명 + 규격 + 수량 + 단가 + 재질)
@@ -76,5 +82,9 @@ for ($i = 1; $i -lt $lines.Count; $i++) {
 }
 
 [void]$sb.AppendLine("];")
+if ($count -lt 1000) {
+    Write-Host "[중단] 변환된 행이 $count 건뿐입니다. 원본 형식/열 구성을 확인하세요. (기존 raw_data.js는 변경하지 않음)" -ForegroundColor Red
+    exit 1
+}
 [System.IO.File]::WriteAllText($outPath, $sb.ToString(), [System.Text.Encoding]::UTF8)
 Write-Host "완료! 총 $count 건 반영 (중복 $dupCount 건 자동 제외) -> raw_data.js 저장 완료"

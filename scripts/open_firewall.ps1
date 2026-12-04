@@ -20,11 +20,15 @@ if ($isAdmin) {
     
     try {
         netsh advfirewall firewall delete rule name="SW_Dashboard_LAN" 2>$null | Out-Null
-        netsh advfirewall firewall add rule name="SW_Dashboard_LAN" dir=in action=allow protocol=TCP localport=8080 profile=private,domain,public | Out-Null
+        # 보안: 공용(public) 네트워크(카페·외부 와이파이 등)에서는 열지 않음 → 회사망(개인/도메인)에서만 개방
+        netsh advfirewall firewall add rule name="SW_Dashboard_LAN" dir=in action=allow protocol=TCP localport=8080 profile=private,domain | Out-Null
         Write-Host ""
         Write-Host " ========================================================" -ForegroundColor Green
-        Write-Host "   [성공] 8080 포트가 정상적으로 개방되었습니다!" -ForegroundColor Green
+        Write-Host "   [성공] 8080 포트가 정상적으로 개방되었습니다! (개인/도메인 네트워크 전용)" -ForegroundColor Green
         Write-Host "   이제 사내 동료들이 정상적으로 대시보드에 접속할 수 있습니다." -ForegroundColor White
+        Write-Host ""
+        Write-Host "   ※ 동료 PC에서 접속이 안 되면: Windows 설정 > 네트워크 및 인터넷 >" -ForegroundColor Yellow
+        Write-Host "     현재 연결된 네트워크의 '네트워크 프로필 유형'을 [개인]으로 바꿔 주세요." -ForegroundColor Yellow
         Write-Host " ========================================================" -ForegroundColor Green
     } catch {
         Write-Host " 오류 발생: $($_.Exception.Message)" -ForegroundColor Red
