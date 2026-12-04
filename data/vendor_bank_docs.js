@@ -379,6 +379,177 @@ window.VENDOR_BANK_DOCS = {
     type: "pdf",
     size: "2.8 MB",
     rawVendor: "화진볼트산업, 화진볼트, (주)화진볼트산업"
+  },
+  "(주)유앤아이스틸": {
+    vendor: "(주)유앤아이스틸",
+    fileName: "(주)유앤아이스틸.pdf",
+    path: "통장사본/(주)유앤아이스틸.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "2.4 MB",
+    rawVendor: "(주)유앤아이스틸, 유앤아이스틸"
+  },
+  "자일금속": {
+    vendor: "자일금속",
+    fileName: "(주)자일금속 - 통장사본 (기업은행).pdf",
+    path: "통장사본/(주)자일금속 - 통장사본 (기업은행).pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "654 KB",
+    rawVendor: "자일금속, (주)자일금속"
+  },
+  "스베드럽스틸코리아": {
+    vendor: "스베드럽스틸코리아",
+    fileName: "IBK-계좌사본 (스베드럽스틸코리아).pdf",
+    path: "통장사본/IBK-계좌사본 (스베드럽스틸코리아).pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "190 KB",
+    rawVendor: "스베드럽스틸코리아"
+  },
+  "구미통상": {
+    vendor: "구미통상",
+    fileName: "구미통상_통장사본 (기업은행).pdf",
+    path: "통장사본/구미통상_통장사본 (기업은행).pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "315 KB",
+    rawVendor: "구미통상"
+  },
+  "대광테크": {
+    vendor: "대광테크",
+    fileName: "대광테크.pdf",
+    path: "통장사본/대광테크.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "3.1 MB",
+    rawVendor: "대광테크"
+  },
+  "동아특강": {
+    vendor: "동아특강",
+    fileName: "동아특강 계좌.pdf",
+    path: "통장사본/동아특강 계좌.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "68 KB",
+    rawVendor: "동아특강"
+  },
+  "동원특강": {
+    vendor: "동원특강",
+    fileName: "동원특강 통장사본.pdf",
+    path: "통장사본/동원특강 통장사본.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "107 KB",
+    rawVendor: "동원특강"
+  },
+  "동일산업": {
+    vendor: "동일산업",
+    fileName: "동일산업(주) 통장사본.pdf",
+    path: "통장사본/동일산업(주) 통장사본.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "126 KB",
+    rawVendor: "동일산업, 동일산업(주), (주)동일산업"
+  },
+  "비케이엠솔": {
+    vendor: "비케이엠솔",
+    fileName: "비케이엠솔.pdf",
+    path: "통장사본/비케이엠솔.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "448 KB",
+    rawVendor: "비케이엠솔"
+  },
+  "삼양종합특수강": {
+    vendor: "삼양종합특수강",
+    fileName: "삼양 기업은행 통장.pdf",
+    path: "통장사본/삼양 기업은행 통장.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "391 KB",
+    rawVendor: "삼양종합특수강"
+  },
+  "세한스틸": {
+    vendor: "세한스틸",
+    fileName: "세한스틸(주)_통장사본(기업은행).pdf",
+    path: "통장사본/세한스틸(주)_통장사본(기업은행).pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "55 KB",
+    rawVendor: "세한스틸, 세한스틸(주), (주)세한스틸"
+  },
+  "세화특수강": {
+    vendor: "세화특수강",
+    fileName: "세화특수강.pdf",
+    path: "통장사본/세화특수강.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "87 KB",
+    rawVendor: "세화특수강"
+  },
+  "에이치브이엠": {
+    vendor: "에이치브이엠",
+    fileName: "에이치브이엠.pdf",
+    path: "통장사본/에이치브이엠.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "69 KB",
+    rawVendor: "에이치브이엠"
+  },
+  "영일관세": {
+    vendor: "영일관세",
+    fileName: "영일관세.pdf",
+    path: "통장사본/영일관세.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "41 KB",
+    rawVendor: "영일관세"
+  },
+  "윤일스틸": {
+    vendor: "윤일스틸",
+    fileName: "윤일스틸 계좌.pdf",
+    path: "통장사본/윤일스틸 계좌.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "61 KB",
+    rawVendor: "윤일스틸"
+  },
+  "중원스틸": {
+    vendor: "중원스틸",
+    fileName: "중원스틸통장사본.pdf",
+    path: "통장사본/중원스틸통장사본.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "103 KB",
+    rawVendor: "중원스틸"
+  },
+  "청우스틸": {
+    vendor: "청우스틸",
+    fileName: "청우사업자 은행 (1).pdf",
+    path: "통장사본/청우사업자 은행 (1).pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "1.0 MB",
+    rawVendor: "청우스틸, 청우"
+  },
+  "한민금속": {
+    vendor: "한민금속",
+    fileName: "한민금속 통장사본.pdf",
+    path: "통장사본/한민금속 통장사본.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "76 KB",
+    rawVendor: "한민금속"
+  },
+  "화진철강": {
+    vendor: "화진철강",
+    fileName: "화진철강 기업은행 통장사본.pdf",
+    path: "통장사본/화진철강 기업은행 통장사본.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "402 KB",
+    rawVendor: "화진철강"
   }
 };
 
