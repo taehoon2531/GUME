@@ -550,6 +550,15 @@ window.VENDOR_BANK_DOCS = {
     type: "pdf",
     size: "402 KB",
     rawVendor: "화진철강"
+  },
+  "동양스틸": {
+    vendor: "동양스틸",
+    fileName: "동양스틸 통장사본.pdf",
+    path: "통장사본/동양스틸 통장사본.pdf",
+    ext: "pdf",
+    type: "pdf",
+    size: "120 KB",
+    rawVendor: "동양스틸"
   }
 };
 
